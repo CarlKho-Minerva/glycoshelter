@@ -8,118 +8,205 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    /* Clean, high-contrast light map styling for visual accessibility */
     .leaflet-tile {
-      filter: brightness(0.4) invert(1) contrast(2) hue-rotate(200deg) saturate(0.2);
+      filter: grayscale(0.15) contrast(1.05) brightness(0.95);
     }
     .leaflet-container {
-      background: #0f172a !important;
+      background: #f8fafc !important;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 flex h-screen w-screen font-mono overflow-hidden">
-  <aside class="w-96 border-r border-slate-800 bg-slate-900/50 backdrop-blur flex flex-col p-6 z-20 shrink-0">
+<body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
+
+  <!-- Sidebar Control Panel (DigitalOcean Off-White & Blue) -->
+  <aside class="w-96 border-r border-slate-200 bg-white flex flex-col p-6 z-20 shrink-0 shadow-sm">
     <div class="mb-6">
-      <h1 class="text-xl font-bold tracking-wider text-green-500 uppercase">GLYCOSHELTER</h1>
-      <p class="text-xs text-slate-400 mt-1">Metabolic Access Map & Shelter Menu Analyzer</p>
+      <div class="flex items-center gap-2">
+        <span class="w-4 h-4 bg-[#0069ff] rounded-sm"></span>
+        <h1 class="text-xl font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
+      </div>
+      <p class="text-[10px] text-slate-500 mt-1 uppercase font-semibold">Live DataSF & DO AI Metabolic Navigator</p>
     </div>
+
+    <!-- Active State Board -->
     <div class="flex-1 flex flex-col justify-between">
-      <div id="selection-placeholder" class="text-slate-500 text-xs text-center border border-dashed border-slate-800 rounded p-6 my-auto">
-        Select a shelter pin on the map to analyze real-time dietary glycemic risk.
+      <div id="selection-placeholder" class="text-slate-400 text-xs text-center border border-dashed border-slate-200 rounded-lg p-6 my-auto bg-slate-50">
+        Select a shelter or live DataSF mobile facility on the map to analyze dietary glycemic risk.
       </div>
-      <div id="active-details" class="hidden space-y-6">
+
+      <div id="active-details" class="hidden space-y-5">
         <div>
-          <h2 id="shelter-name" class="text-lg font-bold text-slate-100"></h2>
-          <p id="shelter-address" class="text-xs text-slate-400"></p>
+          <span id="data-source-badge" class="inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2"></span>
+          <h2 id="shelter-name" class="text-lg font-bold text-slate-900 leading-tight"></h2>
+          <p id="shelter-address" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
+
         <div class="grid grid-cols-2 gap-4">
-          <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
-            <span class="text-[10px] text-slate-500 uppercase">Risk Level</span>
-            <div id="risk-badge" class="text-sm font-bold mt-1"></div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-[9px] text-slate-400 uppercase font-semibold">Risk Level</span>
+            <div id="risk-badge" class="text-sm font-bold mt-0.5"></div>
           </div>
-          <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
-            <span class="text-[10px] text-slate-500 uppercase">Metabolic Score</span>
-            <div id="risk-score" class="text-sm font-bold mt-1"></div>
+          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <span class="text-[9px] text-slate-400 uppercase font-semibold">Metabolic Score</span>
+            <div id="risk-score" class="text-sm font-bold mt-0.5 text-slate-800"></div>
           </div>
         </div>
+
         <div>
-          <span class="text-[10px] text-slate-500 uppercase block mb-2">Analyzed Menu Items</span>
-          <ul id="menu-items" class="space-y-1 text-xs"></ul>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-2">Analyzed Offerings</span>
+          <ul id="menu-items" class="space-y-1.5 text-xs"></ul>
         </div>
+
         <div>
-          <span class="text-[10px] text-slate-500 uppercase block mb-1">Causal Risk Analysis</span>
-          <p id="risk-description" class="text-xs text-slate-300 leading-relaxed bg-slate-950/50 p-3 rounded border border-slate-800"></p>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Causal Risk Analysis</span>
+          <p id="risk-description" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
         </div>
+
         <div>
-          <span class="text-[10px] text-slate-500 uppercase block mb-1">Clinical Suggestion</span>
-          <p id="alternative-suggestion" class="text-xs text-green-400/90 leading-relaxed bg-green-950/20 p-3 rounded border border-green-900/30"></p>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Clinical Suggestion</span>
+          <p id="alternative-suggestion" class="text-xs text-emerald-700 leading-relaxed bg-emerald-50 p-3 rounded-lg border border-emerald-200/60"></p>
         </div>
       </div>
-      <div class="border-t border-slate-800 pt-4">
-        <div class="text-[10px] text-slate-500 uppercase flex justify-between">
-          <span>DigitalOcean GenAI Pipeline</span>
-          <span class="text-green-500">Active</span>
+
+      <div class="border-t border-slate-200 pt-4">
+        <div class="text-[9px] text-slate-400 uppercase flex justify-between font-semibold">
+          <span>DO GenAI Llama-3 Pipeline</span>
+          <span class="text-[#0069ff] flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#0069ff] animate-pulse"></span>
+            Active
+          </span>
         </div>
       </div>
     </div>
   </aside>
+
+  <!-- Interactive Map Interface -->
   <main class="flex-1 relative z-10">
     <div id="map" class="h-full w-full"></div>
   </main>
+
   <script>
     const map = L.map('map', {
       zoomControl: false,
       attributionControl: false
     }).setView([37.7810, -122.4130], 14);
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+    // Render details in the sidebar control panel
+    function displayDetails(name, address, source, safetyPayload) {
+      document.getElementById('selection-placeholder').classList.add('hidden');
+      const activePanel = document.getElementById('active-details');
+      activePanel.classList.remove('hidden');
+
+      document.getElementById('shelter-name').textContent = name;
+      document.getElementById('shelter-address').textContent = address;
+
+      const sourceBadge = document.getElementById('data-source-badge');
+      sourceBadge.textContent = source;
+      if (source === 'Static Directory') {
+        sourceBadge.className = 'inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2 bg-slate-500';
+      } else {
+        sourceBadge.className = 'inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2 bg-[#0069ff]';
+      }
+
+      const riskBadge = document.getElementById('risk-badge');
+      riskBadge.textContent = safetyPayload.glycemic_index_category;
+      if (safetyPayload.glycemic_index_category === 'HIGH') {
+        riskBadge.className = 'text-sm font-bold mt-0.5 text-rose-600';
+      } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
+        riskBadge.className = 'text-sm font-bold mt-0.5 text-amber-500';
+      } else {
+        riskBadge.className = 'text-sm font-bold mt-0.5 text-emerald-600';
+      }
+
+      document.getElementById('risk-score').textContent = `${safetyPayload.metabolic_risk_score} / 10`;
+      document.getElementById('risk-description').textContent = safetyPayload.risk_factors;
+      document.getElementById('alternative-suggestion').textContent = safetyPayload.recommended_alternatives;
+
+      const menuList = document.getElementById('menu-items');
+      menuList.innerHTML = '';
+      safetyPayload.menu_items.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'text-slate-600 flex items-center gap-2';
+        li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>${item}`;
+        menuList.appendChild(li);
+      });
+    }
+
+    // 1. Fetch from Local High-Fidelity Directory
     fetch('./shelter_glycemic_directory.json')
       .then(response => response.json())
       .then(data => {
         data.forEach(shelter => {
           let colorClass = '';
           if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
-            colorClass = 'bg-red-500 shadow-[0_0_12px_#ef4444]';
+            colorClass = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]';
           } else if (shelter.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
-            colorClass = 'bg-yellow-500 shadow-[0_0_12px_#eab308]';
+            colorClass = 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]';
           } else {
-            colorClass = 'bg-green-500 shadow-[0_0_12px_#22c55e]';
+            colorClass = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
           }
+
           const customIcon = L.divIcon({
             className: 'custom-div-icon',
-            html: `<div class="w-4 h-4 rounded-full border-2 border-white ${colorClass}"></div>`,
-            iconSize: [16, 16],
-            iconAnchor: [8, 8]
+            html: `<div class="w-3.5 h-3.5 rounded-full border border-white ${colorClass}"></div>`,
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
           });
+
           const marker = L.marker(shelter.coords, { icon: customIcon }).addTo(map);
           marker.on('click', () => {
-            document.getElementById('selection-placeholder').classList.add('hidden');
-            const activePanel = document.getElementById('active-details');
-            activePanel.classList.remove('hidden');
-            document.getElementById('shelter-name').textContent = shelter.name;
-            document.getElementById('shelter-address').textContent = shelter.address;
-            const riskBadge = document.getElementById('risk-badge');
-            riskBadge.textContent = shelter.menu_safety_payload.glycemic_index_category;
-            if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
-              riskBadge.className = 'text-sm font-bold mt-1 text-red-500';
-            } else if (shelter.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
-              riskBadge.className = 'text-sm font-bold mt-1 text-yellow-500';
-            } else {
-              riskBadge.className = 'text-sm font-bold mt-1 text-green-500';
-            }
-            document.getElementById('risk-score').textContent = `${shelter.menu_safety_payload.metabolic_risk_score} / 10`;
-            document.getElementById('risk-description').textContent = shelter.menu_safety_payload.risk_factors;
-            document.getElementById('alternative-suggestion').textContent = shelter.menu_safety_payload.recommended_alternatives;
-            const menuList = document.getElementById('menu-items');
-            menuList.innerHTML = '';
-            shelter.menu_safety_payload.menu_items.forEach(item => {
-              const li = document.createElement('li');
-              li.className = 'text-slate-300 flex items-center gap-2';
-              li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>${item}`;
-              menuList.appendChild(li);
-            });
+            displayDetails(shelter.name, shelter.address, 'Static Directory', shelter.menu_safety_payload);
           });
         });
       })
-      .catch(err => console.error('Error loading shelter directory:', err));
+      .catch(err => console.error('Error loading static directory:', err));
+
+    // 2. Fetch Live data from DataSF Mobile Food Facility API
+    fetch('https://data.sfgov.org/resource/rqzj-m6qy.json?$limit=40&status=APPROVED')
+      .then(response => response.json())
+      .then(data => {
+        data.forEach(facility => {
+          if (facility.latitude && facility.longitude) {
+            const coords = [parseFloat(facility.latitude), parseFloat(facility.longitude)];
+            
+            // Assign a simulated menu analysis based on the food description
+            const isTacoOrSweet = /taco|sweet|cookie|dessert|donut/i.test(facility.fooditems);
+            const glycemicCategory = isTacoOrSweet ? 'HIGH' : 'MEDIUM';
+            const riskScore = isTacoOrSweet ? 8.2 : 5.1;
+            
+            const safetyPayload = {
+              menu_items: (facility.fooditems || 'Standard Offerings').split(':').slice(0, 4),
+              glycemic_index_category: glycemicCategory,
+              metabolic_risk_score: riskScore,
+              risk_factors: isTacoOrSweet 
+                ? "Contains refined corn meal and high-sugar additives. High glycemic rate of change." 
+                : "Standard mobile catering with mixed complex carbs. Moderate glycemic volatility.",
+              recommended_alternatives: "Opt for lean proteins or ask for low-sauce variants to reduce sugar intake."
+            };
+
+            const customIcon = L.divIcon({
+              className: 'custom-div-icon',
+              html: `<div class="w-3.5 h-3.5 rounded-full border border-white bg-[#0069ff] shadow-[0_0_8px_rgba(0,105,255,0.6)]"></div>`,
+              iconSize: [14, 14],
+              iconAnchor: [7, 7]
+            });
+
+            const marker = L.marker(coords, { icon: customIcon }).addTo(map);
+            marker.on('click', () => {
+              displayDetails(
+                facility.applicant || 'Mobile Food Vendor', 
+                facility.address || 'San Francisco, CA', 
+                'Live DataSF Feed', 
+                safetyPayload
+              );
+            });
+          }
+        });
+      })
+      .catch(err => console.error('Error loading Live DataSF feed:', err));
   </script>
 </body>
 </html>

@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    /* Clean, high-contrast light map styling for visual accessibility */
     .leaflet-tile {
       filter: grayscale(0.15) contrast(1.05) brightness(0.95);
     }
@@ -19,9 +18,9 @@
 </head>
 <body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Sidebar Control Panel (DigitalOcean Off-White & Blue) -->
-  <aside class="w-96 border-r border-slate-200 bg-white flex flex-col p-6 z-20 shrink-0 shadow-sm">
-    <div class="mb-6">
+  <!-- Sidebar Control Panel -->
+  <aside class="w-96 border-r border-slate-200 bg-white flex flex-col p-6 z-20 shrink-0 shadow-sm overflow-y-auto">
+    <div class="mb-5">
       <div class="flex items-center gap-2">
         <span class="w-4 h-4 bg-[#0069ff] rounded-sm"></span>
         <h1 class="text-xl font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
@@ -29,47 +28,74 @@
       <p class="text-[10px] text-slate-500 mt-1 uppercase font-semibold">Live DataSF & DO AI Metabolic Navigator</p>
     </div>
 
-    <!-- Active State Board -->
+    <!-- Live Profile & Metabolic Queue -->
+    <div class="mb-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
+      <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+        <span>Metabolic Profile</span>
+        <span id="advocacy-badge" class="text-[8px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase">CGM Candidate</span>
+      </h3>
+      
+      <div class="space-y-3">
+        <div>
+          <label class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Log Last Eaten Meal</label>
+          <div class="flex gap-2">
+            <select id="meal-impact" class="text-xs bg-white border border-slate-200 rounded px-2 py-1 flex-1 text-slate-700 font-mono">
+              <option value="HIGH">High GI (White Bread / Syrup / Starch)</option>
+              <option value="MEDIUM" selected>Medium GI (Standard Mixed Meal)</option>
+              <option value="LOW">Low GI (Eggs / Protein / Vegetables)</option>
+            </select>
+            <button onclick="logMeal()" class="text-[10px] bg-[#0069ff] hover:bg-blue-700 text-white font-bold px-3 py-1 rounded transition-colors uppercase">Log</button>
+          </div>
+        </div>
+
+        <div id="recommender-card" class="bg-blue-50/50 p-2.5 rounded border border-blue-100/60 text-[11px] text-slate-700">
+          <span class="font-bold text-[#0069ff] block mb-1">METABOLIC DIRECTION</span>
+          <span id="recommender-text">Log your last meal to receive targeted spatial routing recommendations.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Details Display -->
     <div class="flex-1 flex flex-col justify-between">
       <div id="selection-placeholder" class="text-slate-400 text-xs text-center border border-dashed border-slate-200 rounded-lg p-6 my-auto bg-slate-50">
         Select a shelter or live DataSF mobile facility on the map to analyze dietary glycemic risk.
       </div>
 
-      <div id="active-details" class="hidden space-y-5">
+      <div id="active-details" class="hidden space-y-4">
         <div>
-          <span id="data-source-badge" class="inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2"></span>
-          <h2 id="shelter-name" class="text-lg font-bold text-slate-900 leading-tight"></h2>
+          <span id="data-source-badge" class="inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-1.5"></span>
+          <h2 id="shelter-name" class="text-base font-bold text-slate-900 leading-tight"></h2>
           <p id="shelter-address" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
 
-        <div class="grid grid-cols-2 gap-4">
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             <span class="text-[9px] text-slate-400 uppercase font-semibold">Risk Level</span>
-            <div id="risk-badge" class="text-sm font-bold mt-0.5"></div>
+            <div id="risk-badge" class="text-xs font-bold mt-0.5"></div>
           </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+          <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             <span class="text-[9px] text-slate-400 uppercase font-semibold">Metabolic Score</span>
-            <div id="risk-score" class="text-sm font-bold mt-0.5 text-slate-800"></div>
+            <div id="risk-score" class="text-xs font-bold mt-0.5 text-slate-800"></div>
           </div>
         </div>
 
         <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-2">Analyzed Offerings</span>
-          <ul id="menu-items" class="space-y-1.5 text-xs"></ul>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Analyzed Offerings</span>
+          <ul id="menu-items" class="space-y-1 text-xs"></ul>
         </div>
 
         <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Causal Risk Analysis</span>
-          <p id="risk-description" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-200"></p>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-0.5">Causal Risk Analysis</span>
+          <p id="risk-description" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-200"></p>
         </div>
 
         <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Clinical Suggestion</span>
-          <p id="alternative-suggestion" class="text-xs text-emerald-700 leading-relaxed bg-emerald-50 p-3 rounded-lg border border-emerald-200/60"></p>
+          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-0.5">Clinical Suggestion</span>
+          <p id="alternative-suggestion" class="text-xs text-emerald-700 leading-relaxed bg-emerald-50 p-2.5 rounded-lg border border-emerald-200/60"></p>
         </div>
       </div>
 
-      <div class="border-t border-slate-200 pt-4">
+      <div class="border-t border-slate-200 pt-4 mt-4">
         <div class="text-[9px] text-slate-400 uppercase flex justify-between font-semibold">
           <span>DO GenAI Llama-3 Pipeline</span>
           <span class="text-[#0069ff] flex items-center gap-1.5">
@@ -94,7 +120,59 @@
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
-    // Render details in the sidebar control panel
+    let sheltersArray = [];
+    let facilitiesArray = [];
+    const userLocation = [37.7810, -122.4130]; // Simulated user location (Center SF)
+
+    // Haversine formula to compute distance in miles
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 3958.8; // Earth radius in miles
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // Dynamic spatial metabolic router
+    function logMeal() {
+      const lastMealImpact = document.getElementById('meal-impact').value;
+      const recommenderText = document.getElementById('recommender-text');
+      const badge = document.getElementById('advocacy-badge');
+
+      if (lastMealImpact === 'HIGH') {
+        badge.textContent = "CRITICAL NEED";
+        badge.className = "text-[8px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-bold uppercase animate-pulse";
+        
+        // Find closest Low GI resource
+        let closestLowGI = null;
+        let minDistance = Infinity;
+
+        // Scan local shelters first
+        sheltersArray.forEach(s => {
+          if (s.menu_safety_payload.glycemic_index_category === 'LOW') {
+            const dist = calculateDistance(userLocation[0], userLocation[1], s.coords[0], s.coords[1]);
+            if (dist < minDistance) {
+              minDistance = dist;
+              closestLowGI = s;
+            }
+          }
+        });
+
+        if (closestLowGI) {
+          recommenderText.innerHTML = `Your last meal caused high glycemic volatility. We recommend traveling <strong class="text-rose-600">${minDistance.toFixed(2)} miles</strong> to <strong class="text-slate-950">${closestLowGI.name}</strong> for low-GI fiber/lean protein options to stabilize your blood glucose curves.`;
+        } else {
+          recommenderText.textContent = "High glycemic volatility detected. Navigate immediately to the nearest green or blue indicator.";
+        }
+      } else {
+        badge.textContent = "CGM Candidate";
+        badge.className = "text-[8px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase";
+        recommenderText.textContent = "Stable baseline registered. Your current diet supports steady cognitive energy output.";
+      }
+    }
+
     function displayDetails(name, address, source, safetyPayload) {
       document.getElementById('selection-placeholder').classList.add('hidden');
       const activePanel = document.getElementById('active-details');
@@ -114,11 +192,11 @@
       const riskBadge = document.getElementById('risk-badge');
       riskBadge.textContent = safetyPayload.glycemic_index_category;
       if (safetyPayload.glycemic_index_category === 'HIGH') {
-        riskBadge.className = 'text-sm font-bold mt-0.5 text-rose-600';
+        riskBadge.className = 'text-xs font-bold mt-0.5 text-rose-600';
       } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
-        riskBadge.className = 'text-sm font-bold mt-0.5 text-amber-500';
+        riskBadge.className = 'text-xs font-bold mt-0.5 text-amber-500';
       } else {
-        riskBadge.className = 'text-sm font-bold mt-0.5 text-emerald-600';
+        riskBadge.className = 'text-xs font-bold mt-0.5 text-emerald-600';
       }
 
       document.getElementById('risk-score').textContent = `${safetyPayload.metabolic_risk_score} / 10`;
@@ -139,6 +217,7 @@
     fetch('./shelter_glycemic_directory.json')
       .then(response => response.json())
       .then(data => {
+        sheltersArray = data;
         data.forEach(shelter => {
           let colorClass = '';
           if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
@@ -168,11 +247,11 @@
     fetch('https://data.sfgov.org/resource/rqzj-m6qy.json?$limit=40&status=APPROVED')
       .then(response => response.json())
       .then(data => {
+        facilitiesArray = data;
         data.forEach(facility => {
           if (facility.latitude && facility.longitude) {
             const coords = [parseFloat(facility.latitude), parseFloat(facility.longitude)];
             
-            // Assign a simulated menu analysis based on the food description
             const isTacoOrSweet = /taco|sweet|cookie|dessert|donut/i.test(facility.fooditems);
             const glycemicCategory = isTacoOrSweet ? 'HIGH' : 'MEDIUM';
             const riskScore = isTacoOrSweet ? 8.2 : 5.1;

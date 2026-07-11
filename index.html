@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    /* Enforced Dark Mode Filter for Leaflet Tiles */
+    /* Premium high-contrast dark mode filter for Map Tiles on the right */
     .leaflet-tile {
       filter: brightness(0.35) invert(1) contrast(2) hue-rotate(190deg) saturate(0.25) !important;
     }
@@ -26,7 +26,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Sidebar (Fills vertical height) -->
+  <!-- Sidebar -->
   <aside class="w-[430px] border-r border-slate-200 bg-slate-50 flex flex-col z-20 shrink-0 shadow-sm relative h-full justify-between">
     
     <!-- Top Fixed Header -->
@@ -126,13 +126,14 @@
   </main>
 
   <script>
-    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7810, -122.4130], 14);
+    // Center initially on Carl's actual US address neighborhood
+    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7972, -122.4245], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
     let facilities = [];
     let currentSort = 'goodness';
     let expandedId = null;
-    let userLocation = [37.7810, -122.4130];
+    let userLocation = [37.7972, -122.4245]; // Defaults to Carl's Van Ness address
     let userMarker = null;
 
     // Haversine Distance
@@ -183,13 +184,26 @@
       }
     }
 
+    // Ensure Drawer is Open
+    function ensureConsoleOpen() {
+      const drawer = document.getElementById('console-drawer');
+      const indicator = document.getElementById('console-indicator');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+      indicator.textContent = 'Collapse';
+    }
+
     // Simulate DO AI Inference
     let logTimeouts = [];
     function triggerSimulatedDOAI(name, payload) {
       const consoleEl = document.getElementById('terminal-logs');
       consoleEl.innerHTML = '';
+      
+      // Clear previous running timeouts
       logTimeouts.forEach(t => clearTimeout(t));
       logTimeouts = [];
+
+      ensureConsoleOpen();
 
       const steps = [
         { delay: 0, text: `<span class="text-blue-400">[CONNECTING] Requesting data.sfgov.org payload...</span>` },
@@ -232,7 +246,6 @@
       history.prepend(card);
       document.getElementById('last-eaten-display').textContent = `Last: ${name} (${giCategory} GI)`;
 
-      // Auto re-rank list
       rankAndRender();
     }
 

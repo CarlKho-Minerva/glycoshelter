@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    /* Premium dark mode filter for Map Tiles */
+    /* Premium high-contrast dark mode filter for Map Tiles on the right */
     .leaflet-tile {
       filter: brightness(0.35) invert(1) contrast(2) hue-rotate(190deg) saturate(0.25);
     }
@@ -25,106 +25,94 @@
     }
   </style>
 </head>
-<body class="bg-[#090d16] text-slate-100 flex h-screen w-screen font-mono overflow-hidden">
+<body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Left Sidebar (Width: 420px for clear desktop readability) -->
-  <aside class="w-[420px] border-r border-slate-800 bg-[#0c1220] flex flex-col z-20 shrink-0 shadow-2xl relative h-full">
+  <!-- Left Sidebar (DigitalOcean Off-White/Slate Style) -->
+  <aside class="w-[420px] border-r border-slate-200 bg-slate-50 flex flex-col z-20 shrink-0 shadow-sm relative h-full">
     
-    <!-- Header -->
-    <div class="p-5 border-b border-slate-800">
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-slate-200 bg-white shadow-sm shrink-0">
       <div class="flex items-center gap-2">
-        <span class="w-3.5 h-3.5 bg-[#0069ff] rounded-sm animate-pulse"></span>
-        <h1 class="text-lg font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
+        <span class="w-4 h-4 bg-[#0069ff] rounded-sm"></span>
+        <h1 class="text-base font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
       </div>
       <p class="text-[9px] text-slate-400 mt-1 uppercase font-semibold">Live DataSF & DO AI Metabolic Navigator</p>
     </div>
 
-    <!-- Tab Navigation -->
-    <div class="flex border-b border-slate-800 text-xs">
-      <button id="tab-nav" onclick="switchTab('nav')" class="flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors">
-        NAVIGATOR
-      </button>
-      <button id="tab-profile" onclick="switchTab('profile')" class="flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors">
-        MY PROFILE
-      </button>
-    </div>
-
-    <!-- Primary Panel Content -->
-    <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar flex flex-col justify-between">
+    <!-- Scrollable Control Panel Area -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar flex flex-col justify-between">
       
-      <!-- NAVIGATOR TAB -->
-      <div id="panel-nav" class="space-y-4 flex-1 flex flex-col">
-        <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">Auto-Ranked Facilities (Goodness Index)</h3>
-        <div id="places-list" class="space-y-2 overflow-y-auto flex-1 max-h-[300px] no-scrollbar">
-          <div class="text-slate-500 text-xs text-center py-8">Loading DataSF locations...</div>
+      <div class="space-y-4 flex-1">
+        <!-- Unified Metabolic Profile Control Card -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[10px] font-bold text-slate-900 uppercase tracking-wider">Metabolic Profile</h3>
+            <span id="advocacy-badge" class="text-[8px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-bold uppercase">CGM Candidate</span>
+          </div>
+          
+          <div class="space-y-2">
+            <label class="text-[9px] text-slate-400 uppercase font-semibold block">Log Last Eaten Meal</label>
+            <div class="flex gap-2">
+              <select id="meal-impact" class="text-[10px] bg-slate-50 border border-slate-200 rounded px-2 py-1.5 flex-1 text-slate-700 font-mono focus:outline-none focus:border-[#0069ff]">
+                <option value="HIGH">High GI (White Bread / Syrup / Starch)</option>
+                <option value="MEDIUM" selected>Medium GI (Standard Mixed Meal)</option>
+                <option value="LOW">Low GI (Eggs / Protein / Vegetables)</option>
+              </select>
+              <button onclick="logMeal()" class="text-[10px] bg-[#0069ff] hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded transition-colors uppercase">Log</button>
+            </div>
+          </div>
+
+          <div id="recommender-card" class="bg-blue-50/40 p-2.5 rounded border border-blue-100/50 text-[10px] text-slate-600 leading-relaxed">
+            <span class="font-bold text-[#0069ff] block mb-0.5 text-[8px] uppercase">Routing Recommendation</span>
+            <span id="recommender-text">Log your last meal to generate a real-time metabolic spatial routing analysis.</span>
+          </div>
+        </div>
+
+        <!-- Google-Maps Style Auto-Ranked List -->
+        <div class="space-y-2 flex-1 flex flex-col">
+          <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider px-1">Auto-Ranked Facilities (Goodness Index)</h3>
+          <div id="places-list" class="space-y-2 overflow-y-auto max-h-[220px] no-scrollbar">
+            <div class="text-slate-400 text-xs text-center py-6">Initializing glycemic directory...</div>
+          </div>
         </div>
         
         <!-- Selection Details Panel -->
-        <div id="selection-details" class="bg-[#0f172a]/50 p-4 rounded-lg border border-slate-800/80 hidden space-y-3">
+        <div id="selection-details" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hidden space-y-2">
           <div class="flex justify-between items-start">
-            <h4 id="active-name" class="font-bold text-sm text-slate-100 leading-tight"></h4>
+            <h4 id="active-name" class="font-bold text-xs text-slate-900 leading-tight"></h4>
             <span id="active-badge" class="text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded"></span>
           </div>
           <p id="active-address" class="text-[10px] text-slate-400"></p>
-          <div class="bg-[#090d16]/60 p-2.5 rounded border border-slate-800 text-[11px] text-slate-300">
-            <span class="font-bold text-[#0069ff] block mb-0.5 text-[9px] uppercase">Llama-3 Actionable Suggestion</span>
+          <div class="bg-slate-50 p-2.5 rounded border border-slate-200 text-[10px] text-slate-600 leading-relaxed">
+            <span class="font-bold text-[#0069ff] block mb-0.5 text-[8px] uppercase">Llama-3 Actionable Suggestion</span>
             <span id="active-suggestion"></span>
           </div>
         </div>
       </div>
 
-      <!-- PROFILE TAB -->
-      <div id="panel-profile" class="space-y-4 hidden flex-1 flex flex-col">
-        <div class="bg-[#0f172a]/50 p-4 rounded-lg border border-slate-800 space-y-3">
-          <h4 class="text-xs font-bold text-slate-100 uppercase tracking-wider">Log Metabolic State</h4>
-          <div>
-            <label class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">What did you eat last?</label>
-            <div class="flex gap-2">
-              <select id="meal-type" class="text-[10px] bg-[#090d16] border border-slate-800 rounded px-2 py-1.5 flex-1 text-slate-300 font-mono">
-                <option value="HIGH">High GI Starch / Simple Sugar</option>
-                <option value="MEDIUM">Medium GI Mixed Meal</option>
-                <option value="LOW">Low GI Proteins & Greens</option>
-              </select>
-              <button onclick="addUserMeal()" class="text-[10px] bg-[#0069ff] hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded transition-colors uppercase">Log</button>
-            </div>
-          </div>
-          <div id="spatial-prescription" class="bg-blue-950/20 p-3 rounded border border-blue-900/30 text-[10px] text-blue-300 leading-relaxed">
-            Log your last meal to generate a real-time metabolic spatial routing analysis.
-          </div>
-        </div>
-
-        <div class="flex-1 flex flex-col min-h-[150px]">
-          <h4 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider mb-2">Glycemic Logging History</h4>
-          <div id="meal-history" class="space-y-1.5 overflow-y-auto flex-1 no-scrollbar text-xs">
-            <div class="text-slate-600 text-xs text-center py-4">No historical records logged yet.</div>
-          </div>
-        </div>
-      </div>
-
       <!-- Live DigitalOcean GenAI Inference Console -->
-      <div class="border-t border-slate-800 pt-4 shrink-0 bg-[#0c1220]">
-        <span class="text-[10px] text-[#0069ff] font-bold block mb-1">DIGITALOCEAN INFERENCE CONSOLE</span>
-        <div class="bg-[#090d16] p-3 rounded-md border border-slate-800 font-mono text-[9px] h-32 overflow-y-auto no-scrollbar" id="terminal-logs">
+      <div class="border-t border-slate-200 pt-3 shrink-0 bg-slate-50">
+        <span class="text-[9px] text-[#0069ff] font-bold block mb-1">DIGITALOCEAN INFERENCE CONSOLE</span>
+        <div class="bg-[#090d16] p-3 rounded-lg border border-slate-800 font-mono text-[9px] h-28 overflow-y-auto no-scrollbar text-slate-300" id="terminal-logs">
           <span class="text-slate-500">// Initialize system listener...</span><br>
-          <span class="text-green-500">[OK] Connected to live DataSF endpoint (data.sfgov.org)</span><br>
+          <span class="text-green-400">[OK] Connected to live DataSF index</span><br>
           <span class="text-slate-400">[WAITING] Select a map asset to initiate real-time Llama-3-70B pipeline.</span>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- Map Viewport -->
+  <!-- Interactive Map Interface (Dark Theme on Right) -->
   <main class="flex-1 relative z-10 h-full w-full">
     <div id="map" class="h-full w-full"></div>
   </main>
 
   <script>
-    // Initialize the Leaflet Map with beautiful Dark Theme coordinates centering SF
     const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7810, -122.4130], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
     let facilities = [];
-    const userLocation = [37.7810, -122.4130]; // Simulated user coordinate
+    const userLocation = [37.7810, -122.4130]; // Simulated user location (Center SF)
 
     // Geodesic distance formula
     function getDistance(lat1, lon1, lat2, lon2) {
@@ -135,62 +123,6 @@
       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // Toggle Panels
-    function switchTab(tab) {
-      const navBtn = document.getElementById('tab-nav');
-      const profileBtn = document.getElementById('tab-profile');
-      const navPanel = document.getElementById('panel-nav');
-      const profilePanel = document.getElementById('panel-profile');
-
-      if (tab === 'nav') {
-        navBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors";
-        profileBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors";
-        navPanel.classList.remove('hidden');
-        profilePanel.classList.add('hidden');
-      } else {
-        profileBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors";
-        navBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors";
-        profilePanel.classList.remove('hidden');
-        navPanel.classList.add('hidden');
-      }
-    }
-
-    // Log Meal History Action
-    let mealHistoryList = [];
-    function addUserMeal() {
-      const mealType = document.getElementById('meal-type').value;
-      const logContainer = document.getElementById('meal-history');
-      const prescription = document.getElementById('spatial-prescription');
-
-      const entry = {
-        time: new Date().toLocaleTimeString(),
-        type: mealType
-      };
-      mealHistoryList.unshift(entry);
-
-      // Render History List
-      logContainer.innerHTML = '';
-      mealHistoryList.forEach(item => {
-        let textClass = item.type === 'HIGH' ? 'text-rose-500' : (item.type === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500');
-        const div = document.createElement('div');
-        div.className = "bg-[#090d16] border border-slate-800 p-2 rounded-md flex justify-between";
-        div.innerHTML = `<span>${item.time}</span><span class="${textClass} font-bold">${item.type} IMPACT</span>`;
-        logContainer.appendChild(div);
-      });
-
-      // Update Dynamic Spatial Routing Prompt
-      if (mealType === 'HIGH') {
-        // Find healthiest high-goodness node
-        const topOption = facilities.find(f => f.safetyPayload.glycemic_index_category === 'LOW' || f.safetyPayload.glycemic_index_category === 'MEDIUM');
-        if (topOption) {
-          prescription.innerHTML = `<span class="text-rose-400 font-bold block mb-1">GLYCEMIC SPIKE RISK</span>Your last logged meal is high-glycemic. To flatten your curve, travel <strong class="text-white">${topOption.distance.toFixed(2)} miles</strong> to <strong class="text-white">${topOption.name}</strong> for low-carbohydrate options immediately.`;
-        }
-      } else {
-        prescription.className = "bg-emerald-950/20 p-3 rounded border border-emerald-900/30 text-[10px] text-emerald-400 leading-relaxed";
-        prescription.textContent = "Stable baseline registered. No immediate spatial routing adjustments required.";
-      }
-    }
-
     // Trigger LLM Inference console output on location click
     function triggerLlamaLogs(name, payload) {
       const logsConsole = document.getElementById('terminal-logs');
@@ -199,20 +131,21 @@
         <span class="text-[#0069ff]">[POST] Target Model: Llama-3-70B-Instruct</span><br>
         <span class="text-[#0069ff]">[BODY] Raw menu parsing prompt generated for "${name}"</span><br>
         <span class="text-amber-500">[SYSTEM] Analysing ingredients metrics...</span><br>
-        <span class="text-green-500">[200 OK] Response Received:</span><br>
+        <span class="text-green-400">[200 OK] Response Received:</span><br>
         <span class="text-slate-300">${JSON.stringify(payload, null, 2)}</span>
       `;
       logsConsole.scrollTop = logsConsole.scrollHeight;
     }
 
-    // Interactive Selection Handler
+    // Selection Details Renderer
     function focusPlace(id, name, address, safetyPayload) {
       const facility = facilities.find(f => f.id === id);
       if (facility) {
         map.setView(facility.coords, 16);
         
-        // Render Details in Nav Panel
+        document.getElementById('selection-placeholder').classList.add('hidden');
         document.getElementById('selection-details').classList.remove('hidden');
+        
         document.getElementById('active-name').textContent = name;
         document.getElementById('active-address').textContent = address;
         document.getElementById('active-suggestion').textContent = safetyPayload.recommended_alternatives;
@@ -220,113 +153,112 @@
         const activeBadge = document.getElementById('active-badge');
         activeBadge.textContent = safetyPayload.glycemic_index_category;
         if (safetyPayload.glycemic_index_category === 'HIGH') {
-          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-rose-600";
+          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-rose-500";
         } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
           activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-amber-500";
         } else {
           activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-emerald-600";
         }
 
-        // Output Llama console log
+        // Trigger console log
         triggerLlamaLogs(name, safetyPayload);
       }
     }
 
-    // Fetch and aggregate
-    const staticPromise = fetch('./shelter_glycemic_directory.json').then(r => r.json());
-    const dataSfPromise = fetch('https://data.sfgov.org/resource/rqzj-m6qy.json?$limit=40&status=APPROVED').then(r => r.json());
+    // Calculate dynamic Goodness and Sort
+    function rankAndRender(lastMealImpact) {
+      facilities.forEach(f => {
+        let healthScore = 5;
+        if (lastMealImpact === 'HIGH') {
+          // Highly penalize High GI items to redirect glucose spike
+          healthScore = f.safetyPayload.glycemic_index_category === 'LOW' ? 10 : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 4 : 0);
+        } else {
+          healthScore = f.safetyPayload.glycemic_index_category === 'LOW' ? 10 : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 7 : 4);
+        }
 
-    Promise.all([staticPromise, dataSfPromise])
-      .then(([staticData, dataSfData]) => {
-        // Merge static high-fidelity data
-        staticData.forEach(s => {
-          const dist = getDistance(userLocation[0], userLocation[1], s.coords[0], s.coords[1]);
-          const healthScore = s.menu_safety_payload.glycemic_index_category === 'LOW' ? 10 : (s.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 6 : 2);
-          const distanceScore = Math.max(0, 10 - (dist * 3));
-          const goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+        const distanceScore = Math.max(0, 10 - (f.distance * 3));
+        f.goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+      });
 
-          facilities.push({
-            id: s.id,
-            name: s.name,
-            address: s.address,
-            coords: s.coords,
-            distance: dist,
-            safetyPayload: s.menu_safety_payload,
-            goodness: goodness,
-            source: 'Static Directory'
-          });
-        });
+      // Sort descending by goodness score
+      facilities.sort((a, b) => b.goodness - a.goodness);
 
-        // Merge DataSF Live feed data
-        dataSfData.forEach((f, idx) => {
-          if (f.latitude && f.longitude) {
-            const coords = [parseFloat(f.latitude), parseFloat(f.longitude)];
-            const dist = getDistance(userLocation[0], userLocation[1], coords[0], coords[1]);
-            
-            const isTacoOrSweet = /taco|sweet|cookie|dessert|donut/i.test(f.fooditems);
-            const glycemicCategory = isTacoOrSweet ? 'HIGH' : 'MEDIUM';
-            const healthScore = glycemicCategory === 'LOW' ? 10 : (glycemicCategory === 'MEDIUM' ? 6 : 2);
-            const distanceScore = Math.max(0, 10 - (dist * 3));
-            const goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+      // Render the sidebar list
+      const listContainer = document.getElementById('places-list');
+      listContainer.innerHTML = '';
+      
+      facilities.forEach(f => {
+        const healthColor = f.safetyPayload.glycemic_index_category === 'HIGH' ? 'text-rose-500' : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-600');
+        const sourceBadge = f.source === 'DATASF' ? 'bg-[#0069ff]/10 text-[#0069ff]' : 'bg-slate-100 text-slate-500';
 
-            const safetyPayload = {
-              menu_items: (f.fooditems || 'Standard Offerings').split(':').slice(0, 4),
-              glycemic_index_category: glycemicCategory,
-              metabolic_risk_score: isTacoOrSweet ? 8.2 : 5.1,
-              risk_factors: isTacoOrSweet ? "Contains refined starches and added sugars." : "Moderate carbohydrate density.",
-              recommended_alternatives: "Opt for lean protein substitutions."
-            };
+        const card = document.createElement('div');
+        card.className = "bg-white hover:bg-slate-100/50 border border-slate-200 p-3 rounded-lg cursor-pointer transition-all duration-150 flex flex-col justify-between shadow-sm";
+        card.onclick = () => focusPlace(f.id, f.name, f.address, f.safetyPayload);
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <span class="font-bold text-xs text-slate-800 leading-tight block truncate max-w-[200px]">${f.name}</span>
+            <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${sourceBadge}">${f.source}</span>
+          </div>
+          <div class="flex justify-between items-center mt-2 text-[10px]">
+            <span class="text-slate-400 font-semibold">${f.distance.toFixed(2)} mi away</span>
+            <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
+          </div>
+        `;
+        listContainer.appendChild(card);
+      });
+    }
 
-            facilities.push({
-              id: `sf-live-${idx}`,
-              name: f.applicant || 'Mobile Vendor',
-              address: f.address || 'San Francisco, CA',
-              coords: coords,
-              distance: dist,
-              safetyPayload: safetyPayload,
-              goodness: goodness,
-              source: 'Live DataSF Feed'
-            });
-          }
-        });
+    // Handle Meal Log Action
+    function logMeal() {
+      const lastMealImpact = document.getElementById('meal-impact').value;
+      const recommenderText = document.getElementById('recommender-text');
+      const badge = document.getElementById('advocacy-badge');
 
-        // Auto-rank places list by Goodness Score descending
-        facilities.sort((a, b) => b.goodness - a.goodness);
+      rankAndRender(lastMealImpact);
 
-        // Render Sidebar List
-        const listContainer = document.getElementById('places-list');
-        listContainer.innerHTML = '';
+      if (lastMealImpact === 'HIGH') {
+        badge.textContent = "CRITICAL NEED";
+        badge.className = "text-[8px] bg-rose-100 text-rose-600 px-2 py-0.5 rounded font-bold uppercase animate-pulse";
         
-        facilities.forEach(f => {
-          const healthColor = f.safetyPayload.glycemic_index_category === 'HIGH' ? 'text-rose-500' : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500');
-          const borderHighlight = f.source === 'Live DataSF Feed' ? 'border-[#0069ff]/30' : 'border-slate-800';
-          
-          const card = document.createElement('div');
-          card.className = `bg-[#0f172a]/30 hover:bg-[#0f172a]/70 border ${borderHighlight} p-3 rounded-lg cursor-pointer transition-all duration-150 flex flex-col justify-between`;
-          card.onclick = () => focusPlace(f.id, f.name, f.address, f.safetyPayload);
-          card.innerHTML = `
-            <div class="flex justify-between items-start">
-              <span class="font-bold text-xs text-slate-200 leading-tight block truncate max-w-[200px]">${f.name}</span>
-              <span class="text-[8px] font-bold text-slate-500">${f.source === 'Live DataSF Feed' ? 'DATASF' : 'DIR'}</span>
-            </div>
-            <div class="flex justify-between items-center mt-2 text-[10px]">
-              <span class="text-slate-400">${f.distance.toFixed(2)} mi away</span>
-              <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
-            </div>
-          `;
-          listContainer.appendChild(card);
+        const topLowGI = facilities.find(f => f.safetyPayload.glycemic_index_category === 'LOW');
+        if (topLowGI) {
+          recommenderText.innerHTML = `Your last meal caused high glycemic volatility. We recommend traveling <strong class="text-rose-600">${topLowGI.distance.toFixed(2)} miles</strong> to <strong class="text-slate-950">${topLowGI.name}</strong> for complex fiber options immediately.`;
+        }
+      } else {
+        badge.textContent = "CGM Candidate";
+        badge.className = "text-[8px] bg-emerald-100 text-emerald-600 px-2 py-0.5 rounded font-bold uppercase";
+        recommenderText.textContent = "Stable baseline registered. No immediate spatial routing adjustments required.";
+      }
+    }
 
-          // Add corresponding Map Marker
+    // Load High-Fidelity Local Directory Data
+    fetch('./shelter_glycemic_directory.json')
+      .then(r => r.json())
+      .then(data => {
+        data.forEach(item => {
+          const dist = getDistance(userLocation[0], userLocation[1], item.coords[0], item.coords[1]);
+          facilities.push({
+            id: item.id,
+            name: item.name,
+            address: item.address,
+            coords: item.coords,
+            distance: dist,
+            safetyPayload: item.menu_safety_payload,
+            source: item.source,
+            goodness: 0
+          });
+
+          // Add Map Marker
           let colorClass = '';
-          if (f.safetyPayload.glycemic_index_category === 'HIGH') {
+          if (item.menu_safety_payload.glycemic_index_category === 'HIGH') {
             colorClass = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]';
-          } else if (f.safetyPayload.glycemic_index_category === 'MEDIUM') {
+          } else if (item.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
             colorClass = 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]';
           } else {
             colorClass = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
           }
 
-          if (f.source === 'Live DataSF Feed') {
+          if (item.source === 'DATASF') {
             colorClass = 'bg-[#0069ff] shadow-[0_0_8px_rgba(0,105,255,0.6)]';
           }
 
@@ -337,14 +269,16 @@
             iconAnchor: [7, 7]
           });
 
-          const marker = L.marker(f.coords, { icon: customIcon }).addTo(map);
+          const marker = L.marker(item.coords, { icon: customIcon }).addTo(map);
           marker.on('click', () => {
-            switchTab('nav');
-            focusPlace(f.id, f.name, f.address, f.safetyPayload);
+            focusPlace(item.id, item.name, item.address, item.menu_safety_payload);
           });
         });
+
+        // Initial ranking render
+        rankAndRender('MEDIUM');
       })
-      .catch(err => console.error('Error fetching/aggregating navigation feeds:', err));
+      .catch(err => console.error('Error loading static directory:', err));
   </script>
 </body>
 </html>

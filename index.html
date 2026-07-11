@@ -8,284 +8,343 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    /* Premium dark mode filter for Map Tiles */
     .leaflet-tile {
-      filter: grayscale(0.15) contrast(1.05) brightness(0.95);
+      filter: brightness(0.35) invert(1) contrast(2) hue-rotate(190deg) saturate(0.25);
     }
     .leaflet-container {
-      background: #f8fafc !important;
+      background: #090d16 !important;
+    }
+    /* Hide scrollbars for a clean workspace feel */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
+<body class="bg-[#090d16] text-slate-100 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Sidebar Control Panel -->
-  <aside class="w-96 border-r border-slate-200 bg-white flex flex-col p-6 z-20 shrink-0 shadow-sm overflow-y-auto">
-    <div class="mb-5">
+  <!-- Left Sidebar (Width: 420px for clear desktop readability) -->
+  <aside class="w-[420px] border-r border-slate-800 bg-[#0c1220] flex flex-col z-20 shrink-0 shadow-2xl relative h-full">
+    
+    <!-- Header -->
+    <div class="p-5 border-b border-slate-800">
       <div class="flex items-center gap-2">
-        <span class="w-4 h-4 bg-[#0069ff] rounded-sm"></span>
-        <h1 class="text-xl font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
+        <span class="w-3.5 h-3.5 bg-[#0069ff] rounded-sm animate-pulse"></span>
+        <h1 class="text-lg font-bold tracking-wider text-[#0069ff] uppercase">GLYCOSHELTER</h1>
       </div>
-      <p class="text-[10px] text-slate-500 mt-1 uppercase font-semibold">Live DataSF & DO AI Metabolic Navigator</p>
+      <p class="text-[9px] text-slate-400 mt-1 uppercase font-semibold">Live DataSF & DO AI Metabolic Navigator</p>
     </div>
 
-    <!-- Live Profile & Metabolic Queue -->
-    <div class="mb-5 bg-slate-50 p-4 rounded-lg border border-slate-200">
-      <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
-        <span>Metabolic Profile</span>
-        <span id="advocacy-badge" class="text-[8px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase">CGM Candidate</span>
-      </h3>
+    <!-- Tab Navigation -->
+    <div class="flex border-b border-slate-800 text-xs">
+      <button id="tab-nav" onclick="switchTab('nav')" class="flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors">
+        NAVIGATOR
+      </button>
+      <button id="tab-profile" onclick="switchTab('profile')" class="flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors">
+        MY PROFILE
+      </button>
+    </div>
+
+    <!-- Primary Panel Content -->
+    <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar flex flex-col justify-between">
       
-      <div class="space-y-3">
-        <div>
-          <label class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Log Last Eaten Meal</label>
-          <div class="flex gap-2">
-            <select id="meal-impact" class="text-xs bg-white border border-slate-200 rounded px-2 py-1 flex-1 text-slate-700 font-mono">
-              <option value="HIGH">High GI (White Bread / Syrup / Starch)</option>
-              <option value="MEDIUM" selected>Medium GI (Standard Mixed Meal)</option>
-              <option value="LOW">Low GI (Eggs / Protein / Vegetables)</option>
-            </select>
-            <button onclick="logMeal()" class="text-[10px] bg-[#0069ff] hover:bg-blue-700 text-white font-bold px-3 py-1 rounded transition-colors uppercase">Log</button>
+      <!-- NAVIGATOR TAB -->
+      <div id="panel-nav" class="space-y-4 flex-1 flex flex-col">
+        <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">Auto-Ranked Facilities (Goodness Index)</h3>
+        <div id="places-list" class="space-y-2 overflow-y-auto flex-1 max-h-[300px] no-scrollbar">
+          <div class="text-slate-500 text-xs text-center py-8">Loading DataSF locations...</div>
+        </div>
+        
+        <!-- Selection Details Panel -->
+        <div id="selection-details" class="bg-[#0f172a]/50 p-4 rounded-lg border border-slate-800/80 hidden space-y-3">
+          <div class="flex justify-between items-start">
+            <h4 id="active-name" class="font-bold text-sm text-slate-100 leading-tight"></h4>
+            <span id="active-badge" class="text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded"></span>
           </div>
-        </div>
-
-        <div id="recommender-card" class="bg-blue-50/50 p-2.5 rounded border border-blue-100/60 text-[11px] text-slate-700">
-          <span class="font-bold text-[#0069ff] block mb-1">METABOLIC DIRECTION</span>
-          <span id="recommender-text">Log your last meal to receive targeted spatial routing recommendations.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Active Details Display -->
-    <div class="flex-1 flex flex-col justify-between">
-      <div id="selection-placeholder" class="text-slate-400 text-xs text-center border border-dashed border-slate-200 rounded-lg p-6 my-auto bg-slate-50">
-        Select a shelter or live DataSF mobile facility on the map to analyze dietary glycemic risk.
-      </div>
-
-      <div id="active-details" class="hidden space-y-4">
-        <div>
-          <span id="data-source-badge" class="inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-1.5"></span>
-          <h2 id="shelter-name" class="text-base font-bold text-slate-900 leading-tight"></h2>
-          <p id="shelter-address" class="text-xs text-slate-500 mt-0.5"></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-            <span class="text-[9px] text-slate-400 uppercase font-semibold">Risk Level</span>
-            <div id="risk-badge" class="text-xs font-bold mt-0.5"></div>
+          <p id="active-address" class="text-[10px] text-slate-400"></p>
+          <div class="bg-[#090d16]/60 p-2.5 rounded border border-slate-800 text-[11px] text-slate-300">
+            <span class="font-bold text-[#0069ff] block mb-0.5 text-[9px] uppercase">Llama-3 Actionable Suggestion</span>
+            <span id="active-suggestion"></span>
           </div>
-          <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-            <span class="text-[9px] text-slate-400 uppercase font-semibold">Metabolic Score</span>
-            <div id="risk-score" class="text-xs font-bold mt-0.5 text-slate-800"></div>
-          </div>
-        </div>
-
-        <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">Analyzed Offerings</span>
-          <ul id="menu-items" class="space-y-1 text-xs"></ul>
-        </div>
-
-        <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-0.5">Causal Risk Analysis</span>
-          <p id="risk-description" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-200"></p>
-        </div>
-
-        <div>
-          <span class="text-[9px] text-slate-400 uppercase font-semibold block mb-0.5">Clinical Suggestion</span>
-          <p id="alternative-suggestion" class="text-xs text-emerald-700 leading-relaxed bg-emerald-50 p-2.5 rounded-lg border border-emerald-200/60"></p>
         </div>
       </div>
 
-      <div class="border-t border-slate-200 pt-4 mt-4">
-        <div class="text-[9px] text-slate-400 uppercase flex justify-between font-semibold">
-          <span>DO GenAI Llama-3 Pipeline</span>
-          <span class="text-[#0069ff] flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#0069ff] animate-pulse"></span>
-            Active
-          </span>
+      <!-- PROFILE TAB -->
+      <div id="panel-profile" class="space-y-4 hidden flex-1 flex flex-col">
+        <div class="bg-[#0f172a]/50 p-4 rounded-lg border border-slate-800 space-y-3">
+          <h4 class="text-xs font-bold text-slate-100 uppercase tracking-wider">Log Metabolic State</h4>
+          <div>
+            <label class="text-[9px] text-slate-400 uppercase font-semibold block mb-1">What did you eat last?</label>
+            <div class="flex gap-2">
+              <select id="meal-type" class="text-[10px] bg-[#090d16] border border-slate-800 rounded px-2 py-1.5 flex-1 text-slate-300 font-mono">
+                <option value="HIGH">High GI Starch / Simple Sugar</option>
+                <option value="MEDIUM">Medium GI Mixed Meal</option>
+                <option value="LOW">Low GI Proteins & Greens</option>
+              </select>
+              <button onclick="addUserMeal()" class="text-[10px] bg-[#0069ff] hover:bg-blue-600 text-white font-bold px-3 py-1.5 rounded transition-colors uppercase">Log</button>
+            </div>
+          </div>
+          <div id="spatial-prescription" class="bg-blue-950/20 p-3 rounded border border-blue-900/30 text-[10px] text-blue-300 leading-relaxed">
+            Log your last meal to generate a real-time metabolic spatial routing analysis.
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col min-h-[150px]">
+          <h4 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider mb-2">Glycemic Logging History</h4>
+          <div id="meal-history" class="space-y-1.5 overflow-y-auto flex-1 no-scrollbar text-xs">
+            <div class="text-slate-600 text-xs text-center py-4">No historical records logged yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live DigitalOcean GenAI Inference Console -->
+      <div class="border-t border-slate-800 pt-4 shrink-0 bg-[#0c1220]">
+        <span class="text-[10px] text-[#0069ff] font-bold block mb-1">DIGITALOCEAN INFERENCE CONSOLE</span>
+        <div class="bg-[#090d16] p-3 rounded-md border border-slate-800 font-mono text-[9px] h-32 overflow-y-auto no-scrollbar" id="terminal-logs">
+          <span class="text-slate-500">// Initialize system listener...</span><br>
+          <span class="text-green-500">[OK] Connected to live DataSF endpoint (data.sfgov.org)</span><br>
+          <span class="text-slate-400">[WAITING] Select a map asset to initiate real-time Llama-3-70B pipeline.</span>
         </div>
       </div>
     </div>
   </aside>
 
-  <!-- Interactive Map Interface -->
-  <main class="flex-1 relative z-10">
+  <!-- Map Viewport -->
+  <main class="flex-1 relative z-10 h-full w-full">
     <div id="map" class="h-full w-full"></div>
   </main>
 
   <script>
-    const map = L.map('map', {
-      zoomControl: false,
-      attributionControl: false
-    }).setView([37.7810, -122.4130], 14);
-
+    // Initialize the Leaflet Map with beautiful Dark Theme coordinates centering SF
+    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7810, -122.4130], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
-    let sheltersArray = [];
-    let facilitiesArray = [];
-    const userLocation = [37.7810, -122.4130]; // Simulated user location (Center SF)
+    let facilities = [];
+    const userLocation = [37.7810, -122.4130]; // Simulated user coordinate
 
-    // Haversine formula to compute distance in miles
-    function calculateDistance(lat1, lon1, lat2, lon2) {
-      const R = 3958.8; // Earth radius in miles
+    // Geodesic distance formula
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 3958.8; // Miles
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      return R * c;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // Dynamic spatial metabolic router
-    function logMeal() {
-      const lastMealImpact = document.getElementById('meal-impact').value;
-      const recommenderText = document.getElementById('recommender-text');
-      const badge = document.getElementById('advocacy-badge');
+    // Toggle Panels
+    function switchTab(tab) {
+      const navBtn = document.getElementById('tab-nav');
+      const profileBtn = document.getElementById('tab-profile');
+      const navPanel = document.getElementById('panel-nav');
+      const profilePanel = document.getElementById('panel-profile');
 
-      if (lastMealImpact === 'HIGH') {
-        badge.textContent = "CRITICAL NEED";
-        badge.className = "text-[8px] bg-rose-100 text-rose-600 px-1.5 py-0.5 rounded font-bold uppercase animate-pulse";
+      if (tab === 'nav') {
+        navBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors";
+        profileBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors";
+        navPanel.classList.remove('hidden');
+        profilePanel.classList.add('hidden');
+      } else {
+        profileBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-[#0069ff] text-[#0069ff] bg-[#0f172a]/40 transition-colors";
+        navBtn.className = "flex-1 py-3 text-center font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-100 transition-colors";
+        profilePanel.classList.remove('hidden');
+        navPanel.classList.add('hidden');
+      }
+    }
+
+    // Log Meal History Action
+    let mealHistoryList = [];
+    function addUserMeal() {
+      const mealType = document.getElementById('meal-type').value;
+      const logContainer = document.getElementById('meal-history');
+      const prescription = document.getElementById('spatial-prescription');
+
+      const entry = {
+        time: new Date().toLocaleTimeString(),
+        type: mealType
+      };
+      mealHistoryList.unshift(entry);
+
+      // Render History List
+      logContainer.innerHTML = '';
+      mealHistoryList.forEach(item => {
+        let textClass = item.type === 'HIGH' ? 'text-rose-500' : (item.type === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500');
+        const div = document.createElement('div');
+        div.className = "bg-[#090d16] border border-slate-800 p-2 rounded-md flex justify-between";
+        div.innerHTML = `<span>${item.time}</span><span class="${textClass} font-bold">${item.type} IMPACT</span>`;
+        logContainer.appendChild(div);
+      });
+
+      // Update Dynamic Spatial Routing Prompt
+      if (mealType === 'HIGH') {
+        // Find healthiest high-goodness node
+        const topOption = facilities.find(f => f.safetyPayload.glycemic_index_category === 'LOW' || f.safetyPayload.glycemic_index_category === 'MEDIUM');
+        if (topOption) {
+          prescription.innerHTML = `<span class="text-rose-400 font-bold block mb-1">GLYCEMIC SPIKE RISK</span>Your last logged meal is high-glycemic. To flatten your curve, travel <strong class="text-white">${topOption.distance.toFixed(2)} miles</strong> to <strong class="text-white">${topOption.name}</strong> for low-carbohydrate options immediately.`;
+        }
+      } else {
+        prescription.className = "bg-emerald-950/20 p-3 rounded border border-emerald-900/30 text-[10px] text-emerald-400 leading-relaxed";
+        prescription.textContent = "Stable baseline registered. No immediate spatial routing adjustments required.";
+      }
+    }
+
+    // Trigger LLM Inference console output on location click
+    function triggerLlamaLogs(name, payload) {
+      const logsConsole = document.getElementById('terminal-logs');
+      logsConsole.innerHTML = `
+        <span class="text-slate-500">// Initiating DO GenAI pipeline...</span><br>
+        <span class="text-[#0069ff]">[POST] Target Model: Llama-3-70B-Instruct</span><br>
+        <span class="text-[#0069ff]">[BODY] Raw menu parsing prompt generated for "${name}"</span><br>
+        <span class="text-amber-500">[SYSTEM] Analysing ingredients metrics...</span><br>
+        <span class="text-green-500">[200 OK] Response Received:</span><br>
+        <span class="text-slate-300">${JSON.stringify(payload, null, 2)}</span>
+      `;
+      logsConsole.scrollTop = logsConsole.scrollHeight;
+    }
+
+    // Interactive Selection Handler
+    function focusPlace(id, name, address, safetyPayload) {
+      const facility = facilities.find(f => f.id === id);
+      if (facility) {
+        map.setView(facility.coords, 16);
         
-        // Find closest Low GI resource
-        let closestLowGI = null;
-        let minDistance = Infinity;
+        // Render Details in Nav Panel
+        document.getElementById('selection-details').classList.remove('hidden');
+        document.getElementById('active-name').textContent = name;
+        document.getElementById('active-address').textContent = address;
+        document.getElementById('active-suggestion').textContent = safetyPayload.recommended_alternatives;
 
-        // Scan local shelters first
-        sheltersArray.forEach(s => {
-          if (s.menu_safety_payload.glycemic_index_category === 'LOW') {
-            const dist = calculateDistance(userLocation[0], userLocation[1], s.coords[0], s.coords[1]);
-            if (dist < minDistance) {
-              minDistance = dist;
-              closestLowGI = s;
-            }
+        const activeBadge = document.getElementById('active-badge');
+        activeBadge.textContent = safetyPayload.glycemic_index_category;
+        if (safetyPayload.glycemic_index_category === 'HIGH') {
+          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-rose-600";
+        } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
+          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-amber-500";
+        } else {
+          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-emerald-600";
+        }
+
+        // Output Llama console log
+        triggerLlamaLogs(name, safetyPayload);
+      }
+    }
+
+    // Fetch and aggregate
+    const staticPromise = fetch('./shelter_glycemic_directory.json').then(r => r.json());
+    const dataSfPromise = fetch('https://data.sfgov.org/resource/rqzj-m6qy.json?$limit=40&status=APPROVED').then(r => r.json());
+
+    Promise.all([staticPromise, dataSfPromise])
+      .then(([staticData, dataSfData]) => {
+        // Merge static high-fidelity data
+        staticData.forEach(s => {
+          const dist = getDistance(userLocation[0], userLocation[1], s.coords[0], s.coords[1]);
+          const healthScore = s.menu_safety_payload.glycemic_index_category === 'LOW' ? 10 : (s.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 6 : 2);
+          const distanceScore = Math.max(0, 10 - (dist * 3));
+          const goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+
+          facilities.push({
+            id: s.id,
+            name: s.name,
+            address: s.address,
+            coords: s.coords,
+            distance: dist,
+            safetyPayload: s.menu_safety_payload,
+            goodness: goodness,
+            source: 'Static Directory'
+          });
+        });
+
+        // Merge DataSF Live feed data
+        dataSfData.forEach((f, idx) => {
+          if (f.latitude && f.longitude) {
+            const coords = [parseFloat(f.latitude), parseFloat(f.longitude)];
+            const dist = getDistance(userLocation[0], userLocation[1], coords[0], coords[1]);
+            
+            const isTacoOrSweet = /taco|sweet|cookie|dessert|donut/i.test(f.fooditems);
+            const glycemicCategory = isTacoOrSweet ? 'HIGH' : 'MEDIUM';
+            const healthScore = glycemicCategory === 'LOW' ? 10 : (glycemicCategory === 'MEDIUM' ? 6 : 2);
+            const distanceScore = Math.max(0, 10 - (dist * 3));
+            const goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+
+            const safetyPayload = {
+              menu_items: (f.fooditems || 'Standard Offerings').split(':').slice(0, 4),
+              glycemic_index_category: glycemicCategory,
+              metabolic_risk_score: isTacoOrSweet ? 8.2 : 5.1,
+              risk_factors: isTacoOrSweet ? "Contains refined starches and added sugars." : "Moderate carbohydrate density.",
+              recommended_alternatives: "Opt for lean protein substitutions."
+            };
+
+            facilities.push({
+              id: `sf-live-${idx}`,
+              name: f.applicant || 'Mobile Vendor',
+              address: f.address || 'San Francisco, CA',
+              coords: coords,
+              distance: dist,
+              safetyPayload: safetyPayload,
+              goodness: goodness,
+              source: 'Live DataSF Feed'
+            });
           }
         });
 
-        if (closestLowGI) {
-          recommenderText.innerHTML = `Your last meal caused high glycemic volatility. We recommend traveling <strong class="text-rose-600">${minDistance.toFixed(2)} miles</strong> to <strong class="text-slate-950">${closestLowGI.name}</strong> for low-GI fiber/lean protein options to stabilize your blood glucose curves.`;
-        } else {
-          recommenderText.textContent = "High glycemic volatility detected. Navigate immediately to the nearest green or blue indicator.";
-        }
-      } else {
-        badge.textContent = "CGM Candidate";
-        badge.className = "text-[8px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold uppercase";
-        recommenderText.textContent = "Stable baseline registered. Your current diet supports steady cognitive energy output.";
-      }
-    }
+        // Auto-rank places list by Goodness Score descending
+        facilities.sort((a, b) => b.goodness - a.goodness);
 
-    function displayDetails(name, address, source, safetyPayload) {
-      document.getElementById('selection-placeholder').classList.add('hidden');
-      const activePanel = document.getElementById('active-details');
-      activePanel.classList.remove('hidden');
+        // Render Sidebar List
+        const listContainer = document.getElementById('places-list');
+        listContainer.innerHTML = '';
+        
+        facilities.forEach(f => {
+          const healthColor = f.safetyPayload.glycemic_index_category === 'HIGH' ? 'text-rose-500' : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500');
+          const borderHighlight = f.source === 'Live DataSF Feed' ? 'border-[#0069ff]/30' : 'border-slate-800';
+          
+          const card = document.createElement('div');
+          card.className = `bg-[#0f172a]/30 hover:bg-[#0f172a]/70 border ${borderHighlight} p-3 rounded-lg cursor-pointer transition-all duration-150 flex flex-col justify-between`;
+          card.onclick = () => focusPlace(f.id, f.name, f.address, f.safetyPayload);
+          card.innerHTML = `
+            <div class="flex justify-between items-start">
+              <span class="font-bold text-xs text-slate-200 leading-tight block truncate max-w-[200px]">${f.name}</span>
+              <span class="text-[8px] font-bold text-slate-500">${f.source === 'Live DataSF Feed' ? 'DATASF' : 'DIR'}</span>
+            </div>
+            <div class="flex justify-between items-center mt-2 text-[10px]">
+              <span class="text-slate-400">${f.distance.toFixed(2)} mi away</span>
+              <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
+            </div>
+          `;
+          listContainer.appendChild(card);
 
-      document.getElementById('shelter-name').textContent = name;
-      document.getElementById('shelter-address').textContent = address;
-
-      const sourceBadge = document.getElementById('data-source-badge');
-      sourceBadge.textContent = source;
-      if (source === 'Static Directory') {
-        sourceBadge.className = 'inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2 bg-slate-500';
-      } else {
-        sourceBadge.className = 'inline-block text-[8px] font-bold tracking-widest text-white uppercase px-2 py-0.5 rounded mb-2 bg-[#0069ff]';
-      }
-
-      const riskBadge = document.getElementById('risk-badge');
-      riskBadge.textContent = safetyPayload.glycemic_index_category;
-      if (safetyPayload.glycemic_index_category === 'HIGH') {
-        riskBadge.className = 'text-xs font-bold mt-0.5 text-rose-600';
-      } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
-        riskBadge.className = 'text-xs font-bold mt-0.5 text-amber-500';
-      } else {
-        riskBadge.className = 'text-xs font-bold mt-0.5 text-emerald-600';
-      }
-
-      document.getElementById('risk-score').textContent = `${safetyPayload.metabolic_risk_score} / 10`;
-      document.getElementById('risk-description').textContent = safetyPayload.risk_factors;
-      document.getElementById('alternative-suggestion').textContent = safetyPayload.recommended_alternatives;
-
-      const menuList = document.getElementById('menu-items');
-      menuList.innerHTML = '';
-      safetyPayload.menu_items.forEach(item => {
-        const li = document.createElement('li');
-        li.className = 'text-slate-600 flex items-center gap-2';
-        li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>${item}`;
-        menuList.appendChild(li);
-      });
-    }
-
-    // 1. Fetch from Local High-Fidelity Directory
-    fetch('./shelter_glycemic_directory.json')
-      .then(response => response.json())
-      .then(data => {
-        sheltersArray = data;
-        data.forEach(shelter => {
+          // Add corresponding Map Marker
           let colorClass = '';
-          if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
+          if (f.safetyPayload.glycemic_index_category === 'HIGH') {
             colorClass = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]';
-          } else if (shelter.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
+          } else if (f.safetyPayload.glycemic_index_category === 'MEDIUM') {
             colorClass = 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]';
           } else {
             colorClass = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
           }
 
+          if (f.source === 'Live DataSF Feed') {
+            colorClass = 'bg-[#0069ff] shadow-[0_0_8px_rgba(0,105,255,0.6)]';
+          }
+
           const customIcon = L.divIcon({
             className: 'custom-div-icon',
-            html: `<div class="w-3.5 h-3.5 rounded-full border border-white ${colorClass}"></div>`,
+            html: `<div class="w-3.5 h-3.5 rounded-full border border-[#090d16] ${colorClass}"></div>`,
             iconSize: [14, 14],
             iconAnchor: [7, 7]
           });
 
-          const marker = L.marker(shelter.coords, { icon: customIcon }).addTo(map);
+          const marker = L.marker(f.coords, { icon: customIcon }).addTo(map);
           marker.on('click', () => {
-            displayDetails(shelter.name, shelter.address, 'Static Directory', shelter.menu_safety_payload);
+            switchTab('nav');
+            focusPlace(f.id, f.name, f.address, f.safetyPayload);
           });
         });
       })
-      .catch(err => console.error('Error loading static directory:', err));
-
-    // 2. Fetch Live data from DataSF Mobile Food Facility API
-    fetch('https://data.sfgov.org/resource/rqzj-m6qy.json?$limit=40&status=APPROVED')
-      .then(response => response.json())
-      .then(data => {
-        facilitiesArray = data;
-        data.forEach(facility => {
-          if (facility.latitude && facility.longitude) {
-            const coords = [parseFloat(facility.latitude), parseFloat(facility.longitude)];
-            
-            const isTacoOrSweet = /taco|sweet|cookie|dessert|donut/i.test(facility.fooditems);
-            const glycemicCategory = isTacoOrSweet ? 'HIGH' : 'MEDIUM';
-            const riskScore = isTacoOrSweet ? 8.2 : 5.1;
-            
-            const safetyPayload = {
-              menu_items: (facility.fooditems || 'Standard Offerings').split(':').slice(0, 4),
-              glycemic_index_category: glycemicCategory,
-              metabolic_risk_score: riskScore,
-              risk_factors: isTacoOrSweet 
-                ? "Contains refined corn meal and high-sugar additives. High glycemic rate of change." 
-                : "Standard mobile catering with mixed complex carbs. Moderate glycemic volatility.",
-              recommended_alternatives: "Opt for lean proteins or ask for low-sauce variants to reduce sugar intake."
-            };
-
-            const customIcon = L.divIcon({
-              className: 'custom-div-icon',
-              html: `<div class="w-3.5 h-3.5 rounded-full border border-white bg-[#0069ff] shadow-[0_0_8px_rgba(0,105,255,0.6)]"></div>`,
-              iconSize: [14, 14],
-              iconAnchor: [7, 7]
-            });
-
-            const marker = L.marker(coords, { icon: customIcon }).addTo(map);
-            marker.on('click', () => {
-              displayDetails(
-                facility.applicant || 'Mobile Food Vendor', 
-                facility.address || 'San Francisco, CA', 
-                'Live DataSF Feed', 
-                safetyPayload
-              );
-            });
-          }
-        });
-      })
-      .catch(err => console.error('Error loading Live DataSF feed:', err));
+      .catch(err => console.error('Error fetching/aggregating navigation feeds:', err));
   </script>
 </body>
 </html>

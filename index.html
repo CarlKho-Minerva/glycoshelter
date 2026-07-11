@@ -8,14 +8,13 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    /* Premium high-contrast dark mode filter for Map Tiles on the right */
+    /* Enforced Dark Mode Filter for Leaflet Tiles */
     .leaflet-tile {
-      filter: brightness(0.35) invert(1) contrast(2) hue-rotate(190deg) saturate(0.25);
+      filter: brightness(0.35) invert(1) contrast(2) hue-rotate(190deg) saturate(0.25) !important;
     }
     .leaflet-container {
       background: #090d16 !important;
     }
-    /* Hide scrollbars for a clean workspace feel */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -27,26 +26,26 @@
 </head>
 <body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Left Sidebar (DigitalOcean Off-White & Clean Clinical Layout) -->
-  <aside class="w-[430px] border-r border-slate-200 bg-slate-50 flex flex-col z-20 shrink-0 shadow-sm relative h-full">
+  <!-- Sidebar (Fills vertical height) -->
+  <aside class="w-[430px] border-r border-slate-200 bg-slate-50 flex flex-col z-20 shrink-0 shadow-sm relative h-full justify-between">
     
-    <!-- Profile & Header Block -->
-    <div class="p-5 border-b border-slate-200 bg-white shadow-sm shrink-0 space-y-4">
+    <!-- Top Fixed Header -->
+    <div class="p-4 border-b border-slate-200 bg-white shadow-sm shrink-0 space-y-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="w-4 h-4 bg-[#0069ff] rounded-sm"></span>
-          <h1 class="text-sm font-bold tracking-wider text-slate-900 uppercase">GLYCOSHELTER</h1>
+          <span class="w-3.5 h-3.5 bg-[#0069ff] rounded-sm"></span>
+          <h1 class="text-xs font-bold tracking-wider text-slate-900 uppercase">GLYCOSHELTER</h1>
         </div>
         <span class="text-[8px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-bold uppercase border border-red-200">CGM Candidate</span>
       </div>
 
-      <!-- Clinical Profile Stats Card -->
-      <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-1.5">
-        <div class="flex justify-between items-center text-xs">
-          <span class="font-bold text-slate-800">Carl Vincent Kho</span>
-          <span class="text-[9px] text-slate-400 font-semibold">ID: CVK-2204</span>
+      <!-- User Clinical Stats & Last Eaten Status -->
+      <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1 text-[9px]">
+        <div class="flex justify-between items-center font-bold text-slate-800">
+          <span>Carl Vincent Kho (CVK-2204)</span>
+          <span id="last-eaten-display" class="text-slate-500 font-semibold">Last: Glide (Low GI)</span>
         </div>
-        <div class="grid grid-cols-3 gap-2 text-[9px] text-slate-500 font-semibold uppercase">
+        <div class="grid grid-cols-3 gap-1 text-slate-500 font-semibold uppercase text-[8px]">
           <div>Weight: <span class="text-slate-800 font-bold">154 lbs</span></div>
           <div>HbA1c: <span class="text-slate-800 font-bold">5.6%</span></div>
           <div>Age: <span class="text-slate-800 font-bold">22</span></div>
@@ -54,87 +53,74 @@
       </div>
     </div>
 
-    <!-- Scrollable Control Panel Area -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar flex flex-col justify-between">
+    <!-- Scrollable Main Container -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
       
-      <div class="space-y-4 flex-1">
-        <!-- Pre-populated Metabolic History Cards -->
-        <div class="space-y-2 shrink-0">
-          <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider px-1">Glycemic Logging History</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between h-14">
-              <span class="text-[9px] font-bold text-slate-800 truncate">Soma Mobile Hub</span>
-              <div class="flex justify-between items-center text-[8px]">
-                <span class="text-slate-400">12:30 PM</span>
-                <span class="text-rose-500 font-bold uppercase">HIGH GI</span>
-              </div>
-            </div>
-            <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between h-14">
-              <span class="text-[9px] font-bold text-slate-800 truncate">Glide Memorial</span>
-              <div class="flex justify-between items-center text-[8px]">
-                <span class="text-slate-400">08:15 AM</span>
-                <span class="text-emerald-600 font-bold uppercase">LOW GI</span>
-              </div>
-            </div>
+      <!-- Glycemic History Stack -->
+      <div class="space-y-1.5">
+        <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider px-1">Glycemic Logging History</h3>
+        <div id="history-container" class="space-y-1.5">
+          <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex justify-between items-center text-[9px]">
+            <span class="font-bold text-slate-800">Soma Mobile Hub</span>
+            <span class="text-slate-400">12:30 PM</span>
+            <span class="text-rose-500 font-bold uppercase">HIGH GI</span>
           </div>
-        </div>
-
-        <!-- Google-Maps Style "FOOD NEARBY" List -->
-        <div class="space-y-2 flex-1 flex flex-col">
-          <div class="flex justify-between items-center px-1">
-            <!-- Tooltip Hover for Index Formula -->
-            <div class="relative group flex items-center gap-1">
-              <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">FOOD NEARBY</h3>
-              <span class="text-[9px] text-[#0069ff] font-bold cursor-pointer bg-blue-50 border border-blue-100 rounded-full w-3.5 h-3.5 flex items-center justify-center">?</span>
-              <!-- Tooltip Card -->
-              <div class="absolute left-0 bottom-6 hidden group-hover:block bg-white border border-slate-200 p-3 rounded-lg shadow-xl w-60 z-30 space-y-1.5 text-slate-600 text-[10px]">
-                <span class="font-bold text-[#0069ff] uppercase block text-[8px] tracking-wider">Goodness Index Formula</span>
-                <p>Calculates real-time dietary accessibility: <strong class="text-slate-900">Goodness = (Proximity * 0.6) + (Glycemic Safety * 0.4)</strong></p>
-              </div>
-            </div>
-            <span class="text-[9px] text-[#0069ff] font-bold uppercase">DataSF Active</span>
-          </div>
-
-          <!-- Sort Control Pill Bar -->
-          <div class="flex gap-1.5 bg-white p-1 rounded-lg border border-slate-200 shrink-0 shadow-sm">
-            <button id="sort-goodness" onclick="changeSort('goodness')" class="text-[9px] font-bold uppercase px-2.5 py-1 rounded-md transition-colors bg-[#0069ff] text-white">Goodness</button>
-            <button id="sort-distance" onclick="changeSort('distance')" class="text-[9px] font-bold uppercase px-2.5 py-1 rounded-md transition-colors text-slate-500 hover:text-slate-900">Distance</button>
-            <button id="sort-health" onclick="changeSort('health')" class="text-[9px] font-bold uppercase px-2.5 py-1 rounded-md transition-colors text-slate-500 hover:text-slate-900">Healthiest</button>
-          </div>
-
-          <!-- Facilities Render List -->
-          <div id="places-list" class="space-y-2 overflow-y-auto max-h-[160px] no-scrollbar shrink-0">
-            <div class="text-slate-400 text-xs text-center py-6">Initializing glycemic directory...</div>
-          </div>
-        </div>
-        
-        <!-- Selection Details Panel -->
-        <div id="selection-details" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hidden space-y-2 shrink-0">
-          <div class="flex justify-between items-start">
-            <h4 id="active-name" class="font-bold text-xs text-slate-900 leading-tight"></h4>
-            <span id="active-badge" class="text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded"></span>
-          </div>
-          <p id="active-address" class="text-[10px] text-slate-400"></p>
-          <div class="bg-slate-50 p-2.5 rounded border border-slate-200 text-[10px] text-slate-600 leading-relaxed">
-            <span class="font-bold text-[#0069ff] block mb-0.5 text-[8px] uppercase">Llama-3 Actionable Suggestion</span>
-            <span id="active-suggestion"></span>
+          <div class="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex justify-between items-center text-[9px]">
+            <span class="font-bold text-slate-800">Glide Memorial</span>
+            <span class="text-slate-400">08:15 AM</span>
+            <span class="text-emerald-600 font-bold uppercase">LOW GI</span>
           </div>
         </div>
       </div>
 
-      <!-- Live DigitalOcean GenAI Inference Console -->
-      <div class="border-t border-slate-200 pt-3 shrink-0 bg-slate-50">
-        <span class="text-[9px] text-[#0069ff] font-bold block mb-1">DIGITALOCEAN INFERENCE CONSOLE</span>
-        <div class="bg-[#090d16] p-3 rounded-lg border border-slate-800 font-mono text-[9px] h-28 overflow-y-auto no-scrollbar text-slate-300" id="terminal-logs">
-          <span class="text-slate-500">// Initialize system listener...</span><br>
-          <span class="text-green-400">[OK] Connected to live DataSF index</span><br>
-          <span class="text-slate-400">[WAITING] Select a map asset to initiate real-time Llama-3-70B pipeline.</span>
+      <!-- Food Nearby List (Fills available space) -->
+      <div class="space-y-2">
+        <div class="flex justify-between items-center px-1">
+          <div class="relative group flex items-center gap-1">
+            <h3 class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider">FOOD NEARBY</h3>
+            <span class="text-[9px] text-[#0069ff] font-bold cursor-pointer bg-blue-50 border border-blue-100 rounded-full w-3.5 h-3.5 flex items-center justify-center">?</span>
+            <div class="absolute left-0 bottom-6 hidden group-hover:block bg-white border border-slate-200 p-3 rounded-lg shadow-xl w-60 z-30 space-y-1 text-slate-600 text-[10px]">
+              <span class="font-bold text-[#0069ff] uppercase block text-[8px]">Goodness Index Formula</span>
+              <p>Proximity (60%) + Glycemic Safety (40%). Dynamic re-ranking on meal log.</p>
+            </div>
+          </div>
+          <span class="text-[9px] text-[#0069ff] font-bold uppercase">DataSF Feed</span>
         </div>
+
+        <!-- Sort Bar -->
+        <div class="flex gap-1.5 bg-white p-1 rounded-lg border border-slate-200 shadow-sm">
+          <button id="sort-goodness" onclick="changeSort('goodness')" class="text-[9px] font-bold uppercase px-2 py-1 rounded-md bg-[#0069ff] text-white">Goodness</button>
+          <button id="sort-distance" onclick="changeSort('distance')" class="text-[9px] font-bold uppercase px-2 py-1 rounded-md text-slate-500 hover:text-slate-900">Distance</button>
+          <button id="sort-health" onclick="changeSort('health')" class="text-[9px] font-bold uppercase px-2 py-1 rounded-md text-slate-500 hover:text-slate-900">Healthiest</button>
+        </div>
+
+        <!-- Dynamic List -->
+        <div id="places-list" class="space-y-2"></div>
       </div>
     </div>
+
+    <!-- Collapsible DigitalOcean Console Toggle Bar (Bottom Fixed) -->
+    <div class="border-t border-slate-200 bg-white p-2.5 shrink-0 shadow-md">
+      <button onclick="toggleConsole()" class="w-full text-[9px] font-bold text-[#0069ff] uppercase flex justify-between items-center bg-blue-50 hover:bg-blue-100/60 p-2 rounded border border-blue-100 transition-colors">
+        <span>▲ DigitalOcean Llama-3 Inference Console</span>
+        <span id="console-indicator" class="text-slate-400">Expand</span>
+      </button>
+    </div>
+
+    <!-- Drawer Terminal Overlay (Hidden by default) -->
+    <div id="console-drawer" class="hidden absolute bottom-12 left-0 right-0 bg-[#090d16] border-t-2 border-[#0069ff] p-3 z-30 shadow-2xl h-48 flex-col font-mono text-[9px] text-slate-300">
+      <div class="flex justify-between items-center mb-1 text-[#0069ff] font-bold">
+        <span>DO GENAI LLAMA-3 TELEMETRY LOGS</span>
+        <button onclick="toggleConsole()" class="text-slate-500 hover:text-white">✕ Close</button>
+      </div>
+      <div id="terminal-logs" class="flex-1 overflow-y-auto no-scrollbar space-y-1">
+        <span class="text-slate-500">// System ready. Click any facility card to trigger real-time inference loop.</span>
+      </div>
+    </div>
+
   </aside>
 
-  <!-- Interactive Map Interface (Dark Theme on Right) -->
+  <!-- Map Viewport -->
   <main class="flex-1 relative z-10 h-full w-full">
     <div id="map" class="h-full w-full"></div>
   </main>
@@ -145,130 +131,182 @@
 
     let facilities = [];
     let currentSort = 'goodness';
-    const userLocation = [37.7810, -122.4130]; // Simulated user location
+    let expandedId = null;
+    let userLocation = [37.7810, -122.4130];
+    let userMarker = null;
 
-    // Geodesic distance formula
+    // Haversine Distance
     function getDistance(lat1, lon1, lat2, lon2) {
-      const R = 3958.8; // Miles
+      const R = 3958.8;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
       const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) * Math.sin(dLon/2) * Math.sin(dLon/2);
       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // High-Fidelity Multi-Stage Telemetry with Simulated Latency
+    // Geolocation Prompt & Pulsating Blue Dot Marker
+    if ("geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        userLocation = [pos.coords.latitude, pos.coords.longitude];
+        map.setView(userLocation, 14);
+
+        const pulseIcon = L.divIcon({
+          className: 'custom-user-pin',
+          html: `
+            <div class="relative flex items-center justify-center w-6 h-6">
+              <div class="absolute w-6 h-6 bg-[#0069ff] rounded-full opacity-75 animate-ping"></div>
+              <div class="w-3.5 h-3.5 bg-[#0069ff] border-2 border-white rounded-full shadow-lg"></div>
+            </div>
+          `,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.marker(userLocation, { icon: pulseIcon }).addTo(map);
+        rankAndRender();
+      });
+    }
+
+    // Toggle Console Drawer
+    function toggleConsole() {
+      const drawer = document.getElementById('console-drawer');
+      const indicator = document.getElementById('console-indicator');
+      if (drawer.classList.contains('hidden')) {
+        drawer.classList.remove('hidden');
+        drawer.classList.add('flex');
+        indicator.textContent = 'Collapse';
+      } else {
+        drawer.classList.add('hidden');
+        drawer.classList.remove('flex');
+        indicator.textContent = 'Expand';
+      }
+    }
+
+    // Simulate DO AI Inference
     let logTimeouts = [];
     function triggerSimulatedDOAI(name, payload) {
       const consoleEl = document.getElementById('terminal-logs');
-      consoleEl.innerHTML = ''; // Clear previous logs
-      
-      // Clear any pending timeouts to prevent console overlap
+      consoleEl.innerHTML = '';
       logTimeouts.forEach(t => clearTimeout(t));
       logTimeouts = [];
-      
+
       const steps = [
-        { delay: 0, text: `<span class="text-blue-400">[CONNECTING] Initiating socket to data.sfgov.org...</span>` },
-        { delay: 400, text: `<span class="text-green-400">[OK] Retrieved live food permit geolocations from DataSF</span>` },
-        { delay: 900, text: `<span class="text-[#0069ff]">[POST] Piping raw unstructured menu PDF to DigitalOcean App Platform...</span>` },
-        { delay: 1400, text: `<span class="text-amber-500">[LLM] Running zero-shot classification on Llama-3-70B-Instruct...</span>` },
-        { delay: 2100, text: `<span class="text-[#0069ff] font-bold">[METADATA] Extracted safety indexes successfully</span>` },
-        { delay: 2300, text: `<span class="text-green-400">[200 OK] DO Serverless payload resolved:</span><br><pre class="text-slate-300 font-mono text-[7px] whitespace-pre-wrap">${JSON.stringify(payload, null, 2)}</pre>` }
+        { delay: 0, text: `<span class="text-blue-400">[CONNECTING] Requesting data.sfgov.org payload...</span>` },
+        { delay: 300, text: `<span class="text-green-400">[200 OK] Geolocation & permit status verified</span>` },
+        { delay: 700, text: `<span class="text-[#0069ff]">[POST] Piping raw menu buffer to DigitalOcean App Platform...</span>` },
+        { delay: 1200, text: `<span class="text-amber-400">[LLM] Llama-3-70B zero-shot classification executing...</span>` },
+        { delay: 1800, text: `<span class="text-green-400">[COMPLETED] Inferred Glycemic Profile:</span><br><pre class="text-slate-300 font-mono text-[7px] whitespace-pre-wrap">${JSON.stringify(payload, null, 2)}</pre>` }
       ];
 
-      steps.forEach(step => {
-        const timeoutId = setTimeout(() => {
-          consoleEl.innerHTML += `${step.text}<br>`;
+      steps.forEach(s => {
+        const tid = setTimeout(() => {
+          consoleEl.innerHTML += `${s.text}<br>`;
           consoleEl.scrollTop = consoleEl.scrollHeight;
-        }, step.delay);
-        logTimeouts.push(timeoutId);
+        }, s.delay);
+        logTimeouts.push(tid);
       });
     }
 
-    // Selection Details Renderer
-    function focusPlace(id, name, address, safetyPayload) {
+    // Card Selection & Expansion Toggle
+    function toggleExpand(id) {
+      expandedId = (expandedId === id) ? null : id;
       const facility = facilities.find(f => f.id === id);
       if (facility) {
         map.setView(facility.coords, 16);
-        
-        document.getElementById('selection-placeholder').classList.add('hidden');
-        document.getElementById('selection-details').classList.remove('hidden');
-        
-        document.getElementById('active-name').textContent = name;
-        document.getElementById('active-address').textContent = address;
-        document.getElementById('active-suggestion').textContent = safetyPayload.recommended_alternatives;
-
-        const activeBadge = document.getElementById('active-badge');
-        activeBadge.textContent = safetyPayload.glycemic_index_category;
-        if (safetyPayload.glycemic_index_category === 'HIGH') {
-          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-rose-500";
-        } else if (safetyPayload.glycemic_index_category === 'MEDIUM') {
-          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-amber-500";
-        } else {
-          activeBadge.className = "text-[8px] font-bold text-white uppercase px-1.5 py-0.5 rounded bg-emerald-600";
-        }
-
-        // Trigger console logs with simulated latency
-        triggerSimulatedDOAI(name, safetyPayload);
+        triggerSimulatedDOAI(facility.name, facility.safetyPayload);
       }
-    }
-
-    // Dynamic sorting router
-    function changeSort(sortType) {
-      currentSort = sortType;
-      
-      // Update Tab Pill styles
-      ['goodness', 'distance', 'health'].forEach(t => {
-        const btn = document.getElementById(`sort-${t}`);
-        if (t === sortType) {
-          btn.className = "text-[9px] font-bold uppercase px-2.5 py-1 rounded-md transition-colors bg-[#0069ff] text-white";
-        } else {
-          btn.className = "text-[9px] font-bold uppercase px-2.5 py-1 rounded-md transition-colors text-slate-500 hover:text-slate-900";
-        }
-      });
-
       rankAndRender();
     }
 
-    // Sort and render places list
-    function rankAndRender() {
-      if (currentSort === 'goodness') {
-        // Goodness = Distance (60%) + Health (40%)
-        facilities.forEach(f => {
-          const healthScore = f.safetyPayload.glycemic_index_category === 'LOW' ? 10 : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 6 : 2);
-          const distanceScore = Math.max(0, 10 - (f.distance * 3));
-          f.scoreValue = (distanceScore * 0.6) + (healthScore * 0.4);
-        });
-        facilities.sort((a, b) => b.scoreValue - a.scoreValue);
-      } else if (currentSort === 'distance') {
-        // Distance ascending (closest first)
-        facilities.sort((a, b) => a.distance - b.distance);
-      } else if (currentSort === 'health') {
-        // Metabolic Score ascending (healthiest first)
-        facilities.sort((a, b) => a.safetyPayload.metabolic_risk_score - b.safetyPayload.metabolic_risk_score);
-      }
+    // Log Meal at Location
+    function logMealAtLocation(name, giCategory) {
+      const history = document.getElementById('history-container');
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const textClass = giCategory === 'HIGH' ? 'text-rose-500' : (giCategory === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-600');
 
-      // Render list items
-      const listContainer = document.getElementById('places-list');
-      listContainer.innerHTML = '';
+      const card = document.createElement('div');
+      card.className = "bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex justify-between items-center text-[9px]";
+      card.innerHTML = `<span class="font-bold text-slate-800">${name}</span><span class="text-slate-400">${timeStr}</span><span class="${textClass} font-bold uppercase">${giCategory} GI</span>`;
       
+      history.prepend(card);
+      document.getElementById('last-eaten-display').textContent = `Last: ${name} (${giCategory} GI)`;
+
+      // Auto re-rank list
+      rankAndRender();
+    }
+
+    function changeSort(type) {
+      currentSort = type;
+      ['goodness', 'distance', 'health'].forEach(t => {
+        const btn = document.getElementById(`sort-${t}`);
+        if (t === type) {
+          btn.className = "text-[9px] font-bold uppercase px-2 py-1 rounded-md bg-[#0069ff] text-white";
+        } else {
+          btn.className = "text-[9px] font-bold uppercase px-2 py-1 rounded-md text-slate-500 hover:text-slate-900";
+        }
+      });
+      rankAndRender();
+    }
+
+    function rankAndRender() {
       facilities.forEach(f => {
+        f.distance = getDistance(userLocation[0], userLocation[1], f.coords[0], f.coords[1]);
+        const healthScore = f.safetyPayload.glycemic_index_category === 'LOW' ? 10 : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 6 : 2);
+        const distanceScore = Math.max(0, 10 - (f.distance * 3));
+        f.goodness = (distanceScore * 0.6) + (healthScore * 0.4);
+      });
+
+      if (currentSort === 'goodness') facilities.sort((a, b) => b.goodness - a.goodness);
+      if (currentSort === 'distance') facilities.sort((a, b) => a.distance - b.distance);
+      if (currentSort === 'health') facilities.sort((a, b) => a.safetyPayload.metabolic_risk_score - b.safetyPayload.metabolic_risk_score);
+
+      const list = document.getElementById('places-list');
+      list.innerHTML = '';
+
+      facilities.forEach(f => {
+        const isExpanded = (f.id === expandedId);
         const healthColor = f.safetyPayload.glycemic_index_category === 'HIGH' ? 'text-rose-500' : (f.safetyPayload.glycemic_index_category === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-600');
         const sourceBadge = f.source === 'DATASF' ? 'bg-[#0069ff]/10 text-[#0069ff]' : 'bg-slate-100 text-slate-500';
 
         const card = document.createElement('div');
-        card.className = "bg-white hover:bg-slate-100/50 border border-slate-200 p-3 rounded-lg cursor-pointer transition-all duration-150 flex flex-col justify-between shadow-sm";
-        card.onclick = () => focusPlace(f.id, f.name, f.address, f.safetyPayload);
+        card.className = "bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden transition-all";
+        
+        let expandedHTML = '';
+        if (isExpanded) {
+          const menuListHTML = f.safetyPayload.menu_items.map(m => `<li class="flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-slate-300"></span>${m}</li>`).join('');
+          expandedHTML = `
+            <div class="p-3 bg-slate-50 border-t border-slate-100 space-y-2.5 text-[10px]">
+              <div>
+                <span class="text-[8px] font-bold text-slate-400 uppercase block mb-1">Today's Menu Offerings</span>
+                <ul class="space-y-1 text-slate-600">${menuListHTML}</ul>
+              </div>
+              <div class="bg-blue-50/60 p-2 rounded border border-blue-100 text-slate-700">
+                <span class="font-bold text-[#0069ff] block text-[8px] uppercase">Llama-3 Suggestion</span>
+                ${f.safetyPayload.recommended_alternatives}
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button onclick="event.stopPropagation(); logMealAtLocation('${f.name}', '${f.safetyPayload.glycemic_index_category}')" class="flex-1 bg-[#0069ff] hover:bg-blue-700 text-white font-bold py-1.5 rounded text-[9px] uppercase transition-colors">Log Meal Here</button>
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${f.coords[0]},${f.coords[1]}" target="_blank" onclick="event.stopPropagation()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-1.5 rounded text-[9px] uppercase text-center transition-colors">Directions</a>
+              </div>
+            </div>
+          `;
+        }
+
         card.innerHTML = `
-          <div class="flex justify-between items-start">
-            <span class="font-bold text-xs text-slate-800 leading-tight block truncate max-w-[200px]">${f.name}</span>
-            <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${sourceBadge}">${f.source}</span>
+          <div onclick="toggleExpand('${f.id}')" class="p-3 cursor-pointer flex flex-col justify-between hover:bg-slate-50">
+            <div class="flex justify-between items-start">
+              <span class="font-bold text-xs text-slate-800 leading-tight block truncate max-w-[210px]">${f.name}</span>
+              <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${sourceBadge}">${f.source}</span>
+            </div>
+            <div class="flex justify-between items-center mt-2 text-[10px]">
+              <span class="text-slate-400 font-semibold">${f.distance.toFixed(2)} mi away</span>
+              <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
+            </div>
           </div>
-          <div class="flex justify-between items-center mt-2 text-[10px]">
-            <span class="text-slate-400 font-semibold">${f.distance.toFixed(2)} mi away</span>
-            <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
-          </div>
+          ${expandedHTML}
         `;
-        listContainer.appendChild(card);
+        list.appendChild(card);
       });
     }
 
@@ -286,22 +324,11 @@
             distance: dist,
             safetyPayload: item.menu_safety_payload,
             source: item.source,
-            scoreValue: 0
+            goodness: 0
           });
 
-          // Add Map Marker
-          let colorClass = '';
-          if (item.menu_safety_payload.glycemic_index_category === 'HIGH') {
-            colorClass = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]';
-          } else if (item.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
-            colorClass = 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]';
-          } else {
-            colorClass = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
-          }
-
-          if (item.source === 'DATASF') {
-            colorClass = 'bg-[#0069ff] shadow-[0_0_8px_rgba(0,105,255,0.6)]';
-          }
+          let colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
+          if (item.source === 'DATASF') colorClass = 'bg-[#0069ff]';
 
           const customIcon = L.divIcon({
             className: 'custom-div-icon',
@@ -311,12 +338,9 @@
           });
 
           const marker = L.marker(item.coords, { icon: customIcon }).addTo(map);
-          marker.on('click', () => {
-            focusPlace(item.id, item.name, item.address, item.menu_safety_payload);
-          });
+          marker.on('click', () => toggleExpand(item.id));
         });
 
-        // Initial render
         rankAndRender();
       })
       .catch(err => console.error('Error loading static directory:', err));

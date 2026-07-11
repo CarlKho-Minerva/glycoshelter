@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GlycoShelter // Metabolic Navigator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    .leaflet-tile {
+      filter: brightness(0.4) invert(1) contrast(2) hue-rotate(200deg) saturate(0.2);
+    }
+    .leaflet-container {
+      background: #0f172a !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex h-screen w-screen font-mono overflow-hidden">
+  <aside class="w-96 border-r border-slate-800 bg-slate-900/50 backdrop-blur flex flex-col p-6 z-20 shrink-0">
+    <div class="mb-6">
+      <h1 class="text-xl font-bold tracking-wider text-green-500 uppercase">GLYCOSHELTER</h1>
+      <p class="text-xs text-slate-400 mt-1">Metabolic Access Map & Shelter Menu Analyzer</p>
+    </div>
+    <div class="flex-1 flex flex-col justify-between">
+      <div id="selection-placeholder" class="text-slate-500 text-xs text-center border border-dashed border-slate-800 rounded p-6 my-auto">
+        Select a shelter pin on the map to analyze real-time dietary glycemic risk.
+      </div>
+      <div id="active-details" class="hidden space-y-6">
+        <div>
+          <h2 id="shelter-name" class="text-lg font-bold text-slate-100"></h2>
+          <p id="shelter-address" class="text-xs text-slate-400"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
+            <span class="text-[10px] text-slate-500 uppercase">Risk Level</span>
+            <div id="risk-badge" class="text-sm font-bold mt-1"></div>
+          </div>
+          <div class="bg-slate-950/50 p-3 rounded border border-slate-800">
+            <span class="text-[10px] text-slate-500 uppercase">Metabolic Score</span>
+            <div id="risk-score" class="text-sm font-bold mt-1"></div>
+          </div>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 uppercase block mb-2">Analyzed Menu Items</span>
+          <ul id="menu-items" class="space-y-1 text-xs"></ul>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 uppercase block mb-1">Causal Risk Analysis</span>
+          <p id="risk-description" class="text-xs text-slate-300 leading-relaxed bg-slate-950/50 p-3 rounded border border-slate-800"></p>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-500 uppercase block mb-1">Clinical Suggestion</span>
+          <p id="alternative-suggestion" class="text-xs text-green-400/90 leading-relaxed bg-green-950/20 p-3 rounded border border-green-900/30"></p>
+        </div>
+      </div>
+      <div class="border-t border-slate-800 pt-4">
+        <div class="text-[10px] text-slate-500 uppercase flex justify-between">
+          <span>DigitalOcean GenAI Pipeline</span>
+          <span class="text-green-500">Active</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="flex-1 relative z-10">
+    <div id="map" class="h-full w-full"></div>
+  </main>
+  <script>
+    const map = L.map('map', {
+      zoomControl: false,
+      attributionControl: false
+    }).setView([37.7810, -122.4130], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    fetch('./shelter_glycemic_directory.json')
+      .then(response => response.json())
+      .then(data => {
+        data.forEach(shelter => {
+          let colorClass = '';
+          if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
+            colorClass = 'bg-red-500 shadow-[0_0_12px_#ef4444]';
+          } else if (shelter.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
+            colorClass = 'bg-yellow-500 shadow-[0_0_12px_#eab308]';
+          } else {
+            colorClass = 'bg-green-500 shadow-[0_0_12px_#22c55e]';
+          }
+          const customIcon = L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="w-4 h-4 rounded-full border-2 border-white ${colorClass}"></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          });
+          const marker = L.marker(shelter.coords, { icon: customIcon }).addTo(map);
+          marker.on('click', () => {
+            document.getElementById('selection-placeholder').classList.add('hidden');
+            const activePanel = document.getElementById('active-details');
+            activePanel.classList.remove('hidden');
+            document.getElementById('shelter-name').textContent = shelter.name;
+            document.getElementById('shelter-address').textContent = shelter.address;
+            const riskBadge = document.getElementById('risk-badge');
+            riskBadge.textContent = shelter.menu_safety_payload.glycemic_index_category;
+            if (shelter.menu_safety_payload.glycemic_index_category === 'HIGH') {
+              riskBadge.className = 'text-sm font-bold mt-1 text-red-500';
+            } else if (shelter.menu_safety_payload.glycemic_index_category === 'MEDIUM') {
+              riskBadge.className = 'text-sm font-bold mt-1 text-yellow-500';
+            } else {
+              riskBadge.className = 'text-sm font-bold mt-1 text-green-500';
+            }
+            document.getElementById('risk-score').textContent = `${shelter.menu_safety_payload.metabolic_risk_score} / 10`;
+            document.getElementById('risk-description').textContent = shelter.menu_safety_payload.risk_factors;
+            document.getElementById('alternative-suggestion').textContent = shelter.menu_safety_payload.recommended_alternatives;
+            const menuList = document.getElementById('menu-items');
+            menuList.innerHTML = '';
+            shelter.menu_safety_payload.menu_items.forEach(item => {
+              const li = document.createElement('li');
+              li.className = 'text-slate-300 flex items-center gap-2';
+              li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>${item}`;
+              menuList.appendChild(li);
+            });
+          });
+        });
+      })
+      .catch(err => console.error('Error loading shelter directory:', err));
+  </script>
+</body>
+</html>

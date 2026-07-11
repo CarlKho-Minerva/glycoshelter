@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sf-msc-south",
+    "name": "MSC South",
+    "address": "525 5th St, San Francisco, CA 94107",
+    "coords": [37.7772, -122.4011],
+    "bed_capacity": 307,
+    "last_analysis": "2026-07-11T12:00:00Z",
+    "menu_safety_payload": {
+      "menu_items": [
+        "White Bread Toast",
+        "Instant Potatoes with Gravy",
+        "Processed Breakfast Sausage Links",
+        "Canned Peaches in Heavy Syrup"
+      ],
+      "glycemic_index_category": "HIGH",
+      "metabolic_risk_score": 8.7,
+      "risk_factors": "High abundance of rapid-digesting starches and free simple sugars. Causes rapid blood glucose spikes in diabetic users.",
+      "recommended_alternatives": "Inquire if whole-grain bread or canned fruit in water is available as a substitution."
+    }
+  },
+  {
+    "id": "sf-next-door",
+    "name": "Next Door Shelter",
+    "address": "1001 Polk St, San Francisco, CA 94109",
+    "coords": [37.7854, -122.4201],
+    "bed_capacity": 334,
+    "last_analysis": "2026-07-11T12:00:00Z",
+    "menu_safety_payload": {
+      "menu_items": [
+        "Oatmeal",
+        "Scrambled Eggs",
+        "Steamed Broccoli",
+        "Brown Rice with Baked Chicken"
+      ],
+      "glycemic_index_category": "LOW",
+      "metabolic_risk_score": 2.4,
+      "risk_factors": "Complex carbohydrates paired with dietary fiber and lean proteins. Promotes stable, sustained glycemic curves.",
+      "recommended_alternatives": "None. Excellent metabolic profile for active diabetic care."
+    }
+  },
+  {
+    "id": "sf-sanctuary",
+    "name": "Sanctuary Shelter",
+    "address": "201 8th St, San Francisco, CA 94103",
+    "coords": [37.7766, -122.4116],
+    "bed_capacity": 250,
+    "last_analysis": "2026-07-11T12:00:00Z",
+    "menu_safety_payload": {
+      "menu_items": [
+        "Pork Chops",
+        "White Rice",
+        "Baked Beans",
+        "Corn Bread"
+      ],
+      "glycemic_index_category": "MEDIUM",
+      "metabolic_risk_score": 5.8,
+      "risk_factors": "Moderate carbohydrate density. Baked beans contain added molasses/sugar which may raise glycemic index.",
+      "recommended_alternatives": "Portion control on corn bread; request double portion of steamed vegetables if available."
+    }
+  }
+]

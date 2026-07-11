@@ -482,6 +482,23 @@
       rankAndRender();
     }
 
+    // Haversine distance between two latitude/longitude points, in miles.
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const values = [lat1, lon1, lat2, lon2].map(Number);
+      if (values.some(value => !Number.isFinite(value))) return Number.POSITIVE_INFINITY;
+
+      const [startLat, startLon, endLat, endLon] = values;
+      const toRadians = degrees => degrees * (Math.PI / 180);
+      const earthRadiusMiles = 3958.8;
+      const latitudeDelta = toRadians(endLat - startLat);
+      const longitudeDelta = toRadians(endLon - startLon);
+      const a = Math.sin(latitudeDelta / 2) ** 2
+        + Math.cos(toRadians(startLat)) * Math.cos(toRadians(endLat))
+        * Math.sin(longitudeDelta / 2) ** 2;
+
+      return earthRadiusMiles * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     function rankAndRender() {
       // 1. Render History Sub-panel
       const historyContainer = document.getElementById('history-container');

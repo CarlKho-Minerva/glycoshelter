@@ -78,7 +78,7 @@
     </div>
 
     <!-- Scrollable Main Container -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
+    <div id="sidebar-scroll" class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar">
       
       <!-- Glycemic History Stack -->
       <div class="space-y-1.5 relative">
@@ -164,7 +164,7 @@
       <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>Low Glycemic</div>
       <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>Medium Glycemic</div>
       <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>High Glycemic</div>
-      <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#0069ff] inline-block"></span>Live DataSF Feed / User</div>
+      <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#0069ff] inline-block"></span>Your location</div>
     </div>
   </main>
 
@@ -433,8 +433,9 @@
     }
 
     // Card Selection & Expansion Toggle
-    function toggleExpand(id) {
-      expandedId = (expandedId === id) ? null : id;
+    function toggleExpand(id, options = {}) {
+      const { forceOpen = false, scrollToCard = false, showConsole = true } = options;
+      expandedId = forceOpen ? id : ((expandedId === id) ? null : id);
       const facility = facilities.find(f => f.id === id);
       if (facility) {
         if (map) map.setView(facility.coords, 16);
@@ -448,9 +449,28 @@
         `;
         
         if (facility.markerInstance) facility.markerInstance.bindPopup(popupContent).openPopup();
-        triggerSimulatedDOAI(facility.name, facility.safetyPayload);
+        if (showConsole) triggerSimulatedDOAI(facility.name, facility.safetyPayload);
       }
       rankAndRender();
+
+      if (scrollToCard && facility) {
+        const sidebar = document.getElementById('sidebar-container');
+        if (sidebar.classList.contains('sidebar-collapsed')) toggleSidebar();
+        requestAnimationFrame(() => {
+          document.getElementById(`facility-card-${id}`)?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+          });
+        });
+      }
+    }
+
+    function selectFacilityFromMap(id) {
+      toggleExpand(id, {
+        forceOpen: true,
+        scrollToCard: true,
+        showConsole: false
+      });
     }
 
     // Log Meal
@@ -532,7 +552,8 @@
         const sourceBadge = f.source === 'DATASF' ? 'bg-[#0069ff]/10 text-[#0069ff]' : 'bg-slate-100 text-slate-500';
 
         const card = document.createElement('div');
-        card.className = "bg-white border border-slate-200 rounded-lg shadow-sm overflow-hidden transition-all";
+        card.id = `facility-card-${f.id}`;
+        card.className = `bg-white border rounded-lg shadow-sm overflow-hidden transition-all ${isExpanded ? 'border-[#0069ff] ring-2 ring-blue-100' : 'border-slate-200'}`;
         
         let expandedHTML = '';
         if (isExpanded) {
@@ -585,8 +606,7 @@
         }
         const dist = getDistance(userLocation[0], userLocation[1], item.coords[0], item.coords[1]);
         
-        let colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
-        if (item.source === 'DATASF') colorClass = 'bg-[#0069ff]';
+        const colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
 
         const customIcon = map ? L.divIcon({
           className: 'custom-div-icon',
@@ -596,7 +616,7 @@
         }) : null;
 
         const marker = map ? L.marker(item.coords, { icon: customIcon }).addTo(map) : null;
-        if (marker) marker.on('click', () => toggleExpand(item.id));
+        if (marker) marker.on('click', () => selectFacilityFromMap(item.id));
 
         facilities.push({
           id: item.id,

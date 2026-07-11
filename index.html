@@ -22,14 +22,12 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* Smooth CSS Transitions for Sidebar Collapse */
     #sidebar-container {
       transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
     .sidebar-collapsed {
       margin-left: -430px;
     }
-    /* Clean Leaflet Popup CSS overrides to match our design system */
     .leaflet-popup-content-wrapper {
       background: #ffffff !important;
       color: #1e293b !important;
@@ -46,10 +44,10 @@
 </head>
 <body class="bg-slate-50 text-slate-800 flex h-screen w-screen font-mono overflow-hidden">
 
-  <!-- Sidebar (Sliding transition container) -->
+  <!-- Sidebar -->
   <aside id="sidebar-container" class="w-[430px] border-r border-slate-200 bg-slate-50 flex flex-col z-20 shrink-0 shadow-sm relative h-full justify-between">
     
-    <!-- Collapse Tab Button (Sticks out of the right edge) -->
+    <!-- Collapse Tab Button -->
     <button onclick="toggleSidebar()" class="absolute -right-3 top-1/2 -translate-y-1/2 bg-white border border-slate-200 rounded-full w-6 h-6 flex items-center justify-center shadow-md z-50 hover:bg-slate-50 text-slate-500 font-bold text-[10px] focus:outline-none">
       <span id="sidebar-toggle-arrow">◀</span>
     </button>
@@ -120,7 +118,7 @@
       </div>
     </div>
 
-    <!-- Collapsible Console Toggle Bar -->
+    <!-- Collapsible DigitalOcean Console Toggle Bar -->
     <div class="border-t border-slate-200 bg-white p-2.5 shrink-0 shadow-md">
       <button onclick="toggleConsole()" class="w-full text-[9px] font-bold text-[#0069ff] uppercase flex justify-between items-center bg-blue-50 hover:bg-blue-100/60 p-2 rounded border border-blue-100 transition-colors">
         <span>▲ DigitalOcean Llama-3 Inference Console</span>
@@ -199,7 +197,6 @@
         sidebar.classList.add('sidebar-collapsed');
         arrow.textContent = '▶';
       }
-      // Force Leaflet Canvas redraw to prevent coordinate offsets
       setTimeout(() => { map.invalidateSize(); }, 300);
     }
 
@@ -270,7 +267,7 @@
       indicator.textContent = 'Collapse';
     }
 
-    // Simulate DO AI Inference with latency steps
+    // Simulate DO AI Inference
     let logTimeouts = [];
     function triggerSimulatedDOAI(name, payload) {
       const consoleEl = document.getElementById('terminal-logs');
@@ -302,10 +299,8 @@
       expandedId = (expandedId === id) ? null : id;
       const facility = facilities.find(f => f.id === id);
       if (facility) {
-        // Center view on map
         map.setView(facility.coords, 16);
         
-        // Show styled, relative card directly on top of the map marker
         const popupContent = `
           <div class="text-[10px] space-y-1 font-mono">
             <div class="font-bold text-slate-900">${facility.name}</div>
@@ -314,7 +309,6 @@
           </div>
         `;
         
-        // Find existing marker and open its popup
         facility.markerInstance.bindPopup(popupContent).openPopup();
         triggerSimulatedDOAI(facility.name, facility.safetyPayload);
       }
@@ -347,7 +341,7 @@
     }
 
     function rankAndRender() {
-      // 1. Render History Sub-panel (First 3 items clearly visible before visual gradient)
+      // 1. Render History Sub-panel
       const historyContainer = document.getElementById('history-container');
       historyContainer.innerHTML = '';
       glycemicHistory.forEach(item => {
@@ -448,7 +442,7 @@
             safetyPayload: item.menu_safety_payload,
             source: item.source,
             goodness: 0,
-            markerInstance: marker // Store reference to marker to open popup dynamically
+            markerInstance: marker
           });
         });
 

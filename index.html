@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="index.js"></script>
   <style>
     /* Enforced Dark Mode Filter for Leaflet Tiles */
     .leaflet-tile {
@@ -169,8 +170,11 @@
 
   <script>
     // Initial Coordinates default to Carl's actual San Francisco address neighborhood
-    const map = L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7972, -122.4245], 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    const hasLeaflet = typeof window.L !== 'undefined';
+    const map = hasLeaflet
+      ? L.map('map', { zoomControl: false, attributionControl: false }).setView([37.7972, -122.4245], 14)
+      : null;
+    if (map) L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 
     let facilities = [];
     let currentSort = 'goodness';
@@ -327,13 +331,17 @@
         sidebar.classList.add('sidebar-collapsed');
         arrow.textContent = '▶';
       }
-      setTimeout(() => { map.invalidateSize(); }, 300);
+      if (map) setTimeout(() => { map.invalidateSize(); }, 300);
     }
 
     // Geolocation Prompt & Pulsating Blue Dot Marker
     if ("geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(pos => {
         userLocation = [pos.coords.latitude, pos.coords.longitude];
+        if (!map) {
+          rankAndRender();
+          return;
+        }
         map.setView(userLocation, 14);
 
         const pulseIcon = L.divIcon({
@@ -429,7 +437,7 @@
       expandedId = (expandedId === id) ? null : id;
       const facility = facilities.find(f => f.id === id);
       if (facility) {
-        map.setView(facility.coords, 16);
+        if (map) map.setView(facility.coords, 16);
         
         const popupContent = `
           <div class="text-[10px] space-y-1 font-mono">
@@ -439,14 +447,18 @@
           </div>
         `;
         
-        facility.markerInstance.bindPopup(popupContent).openPopup();
+        if (facility.markerInstance) facility.markerInstance.bindPopup(popupContent).openPopup();
         triggerSimulatedDOAI(facility.name, facility.safetyPayload);
       }
       rankAndRender();
     }
 
     // Log Meal
-    function logMealAtLocation(name, giCategory) {
+    function logMealAtLocation(id) {
+      const facility = facilities.find(item => item.id === id);
+      if (!facility) return;
+      const name = facility.name;
+      const giCategory = facility.safetyPayload.glycemic_index_category;
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       glycemicHistory.unshift({
         name: name,
@@ -519,7 +531,7 @@
                 ${f.safetyPayload.recommended_alternatives}
               </div>
               <div class="flex gap-2 pt-1">
-                <button onclick="event.stopPropagation(); logMealAtLocation('${f.name}', '${f.safetyPayload.glycemic_index_category}')" class="flex-1 bg-[#0069ff] hover:bg-blue-700 text-white font-bold py-1.5 rounded text-[9px] uppercase transition-colors">Log Meal Here</button>
+                <button onclick="event.stopPropagation(); logMealAtLocation('${f.id}')" class="flex-1 bg-[#0069ff] hover:bg-blue-700 text-white font-bold py-1.5 rounded text-[9px] uppercase transition-colors">Log Meal Here</button>
                 <a href="https://www.google.com/maps/dir/?api=1&destination=${f.coords[0]},${f.coords[1]}" target="_blank" onclick="event.stopPropagation()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-1.5 rounded text-[9px] uppercase text-center transition-colors">Directions</a>
               </div>
             </div>
@@ -533,7 +545,7 @@
               <span class="text-[8px] font-bold px-1.5 py-0.5 rounded ${sourceBadge}">${f.source}</span>
             </div>
             <div class="flex justify-between items-center mt-2 text-[10px]">
-              <span class="text-slate-400 font-semibold">${f.distance.toFixed(2)} mi away</span>
+              <span class="text-slate-400 font-semibold">${Number.isFinite(f.distance) ? f.distance.toFixed(2) : '--'} mi away</span>
               <span class="${healthColor} font-bold">${f.safetyPayload.glycemic_index_category} GI</span>
             </div>
           </div>
@@ -545,21 +557,29 @@
 
     // Load High-Fidelity Local Directory Data from direct constant
     function initDatabase() {
-      rawShelterDirectory.forEach(item => {
+      const directory = rawShelterDirectory.concat(
+        typeof additionalShelterDirectory === 'undefined' ? [] : additionalShelterDirectory
+      );
+
+      directory.forEach(item => {
+        if (!item || !item.id || !item.name || !Array.isArray(item.coords) || !item.menu_safety_payload) {
+          console.warn('Skipping invalid shelter directory entry:', item);
+          return;
+        }
         const dist = getDistance(userLocation[0], userLocation[1], item.coords[0], item.coords[1]);
         
         let colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
         if (item.source === 'DATASF') colorClass = 'bg-[#0069ff]';
 
-        const customIcon = L.divIcon({
+        const customIcon = map ? L.divIcon({
           className: 'custom-div-icon',
           html: `<div class="w-3.5 h-3.5 rounded-full border border-[#090d16] ${colorClass}"></div>`,
           iconSize: [14, 14],
           iconAnchor: [7, 7]
-        });
+        }) : null;
 
-        const marker = L.marker(item.coords, { icon: customIcon }).addTo(map);
-        marker.on('click', () => toggleExpand(item.id));
+        const marker = map ? L.marker(item.coords, { icon: customIcon }).addTo(map) : null;
+        if (marker) marker.on('click', () => toggleExpand(item.id));
 
         facilities.push({
           id: item.id,

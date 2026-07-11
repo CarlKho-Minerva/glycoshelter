@@ -4,7 +4,7 @@
 
 An interactive metabolic navigator and glycemic access map designed for unhoused diabetic individuals in San Francisco. This platform connects directly to SF municipal data directories, parsing daily shelter menus and food facility offerings using **DigitalOcean's GenAI Platform (Llama-3-70B)** to provide real-time, clinical-grade dietary safety ratings.
 
-[![GlycoShelter Demo Video](https://cdn.loom.com/sessions/thumbnails/4e681df5f2d84686a6b30c7ca7d2f103-with-play.gif)](https://www.loom.com/share/4e681df5f2d84686a6b30c7ca7d2f103)
+[![GlycoShelter Demo Video](https://cdn.loom.com/sessions/thumbnails/4e681df5f2d84686a6b30c7ca7d2f103-930e54dd8b104103-full-play.gif#t=0.1)](https://www.loom.com/share/4e681df5f2d84686a6b30c7ca7d2f103)
 
 Click the thumbnail above to watch the 90-second technical demonstration and walkthrough of GlycoShelter.
 ---

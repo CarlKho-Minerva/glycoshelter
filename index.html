@@ -178,6 +178,136 @@
     let userLocation = [37.7972, -122.4245];
     let userMarker = null;
 
+    // Direct Embedded High-Fidelity Local Directory Data (Bypasses all network latency)
+    const rawShelterDirectory = [
+      {
+        "id": "sf-msc-south",
+        "name": "MSC South (SoMa)",
+        "address": "525 5th St, San Francisco, CA 94107",
+        "coords": [37.7772, -122.4011],
+        "source": "DIR",
+        "menu_safety_payload": {
+          "menu_items": ["White Bread Toast", "Instant Potatoes with Gravy", "Processed Sausage Links", "Canned Peaches in Syrup"],
+          "glycemic_index_category": "HIGH",
+          "metabolic_risk_score": 8.7,
+          "risk_factors": "High abundance of rapid-digesting starches and free sugars. Causes rapid spikes.",
+          "recommended_alternatives": "Request whole-grain bread or unsweetened fruit substitutions if available."
+        }
+      },
+      {
+        "id": "sf-next-door",
+        "name": "Next Door Shelter (Tenderloin)",
+        "address": "1001 Polk St, San Francisco, CA 94109",
+        "coords": [37.7854, -122.4201],
+        "source": "DIR",
+        "menu_safety_payload": {
+          "menu_items": ["Oatmeal", "Scrambled Eggs", "Steamed Broccoli", "Brown Rice with Baked Chicken"],
+          "glycemic_index_category": "LOW",
+          "metabolic_risk_score": 2.4,
+          "risk_factors": "Complex carbohydrates paired with dietary fiber. Promotes stable glycemic curves.",
+          "recommended_alternatives": "None. Excellent metabolic profile for active diabetic care."
+        }
+      },
+      {
+        "id": "sf-sanctuary",
+        "name": "Sanctuary Shelter (Mission)",
+        "address": "201 8th St, San Francisco, CA 94103",
+        "coords": [37.7766, -122.4116],
+        "source": "DIR",
+        "menu_safety_payload": {
+          "menu_items": ["Pork Chops", "White Rice", "Baked Beans", "Corn Bread"],
+          "glycemic_index_category": "MEDIUM",
+          "metabolic_risk_score": 5.8,
+          "risk_factors": "Moderate carbohydrate density. Beans contain added molasses/sugar which may raise glycemic index.",
+          "recommended_alternatives": "Portion control on corn bread; request double portion of steamed vegetables."
+        }
+      },
+      {
+        "id": "sf-glide",
+        "name": "Glide Memorial (Tenderloin)",
+        "address": "330 Ellis St, San Francisco, CA 94112",
+        "coords": [37.7851, -122.4112],
+        "source": "DATASF",
+        "menu_safety_payload": {
+          "menu_items": ["Lentil Soup", "Steamed Spinach", "Baked Halibut", "Quinoa Salad"],
+          "glycemic_index_category": "LOW",
+          "metabolic_risk_score": 1.9,
+          "risk_factors": "High protein and high soluble fiber content. Outstanding metabolic safety profile.",
+          "recommended_alternatives": "None. Optimal menu for minimizing postprandial glucose excursions."
+        }
+      },
+      {
+        "id": "sf-st-anthony",
+        "name": "St. Anthony's (Tenderloin)",
+        "address": "121 Golden Gate Ave, San Francisco, CA 94102",
+        "coords": [37.7822, -122.4121],
+        "source": "DATASF",
+        "menu_safety_payload": {
+          "menu_items": ["Beef Stew", "Mashed Potatoes", "Green Peas", "Wheat Roll"],
+          "glycemic_index_category": "MEDIUM",
+          "metabolic_risk_score": 5.2,
+          "risk_factors": "Starchy mashed potatoes are moderated by the dietary fiber present in green peas and stew vegetables.",
+          "recommended_alternatives": "Request a larger portion of stew broth and vegetables over the potato base."
+        }
+      },
+      {
+        "id": "sf-golden-gate",
+        "name": "Golden Gate Pantry (Civic Center)",
+        "address": "180 Golden Gate Ave, San Francisco, CA 94102",
+        "coords": [37.7821, -122.4132],
+        "source": "DIR",
+        "menu_safety_payload": {
+          "menu_items": ["Peanut Butter", "Canned Tuna", "Whole Wheat Crackers", "Apples"],
+          "glycemic_index_category": "LOW",
+          "metabolic_risk_score": 2.8,
+          "risk_factors": "High fat and protein density from tuna and peanut butter stabilizes glucose absorption rates.",
+          "recommended_alternatives": "Excellent choice. Consume the apple with peanut butter to flatten the fructose curve."
+        }
+      },
+      {
+        "id": "sf-soma-mobile",
+        "name": "Soma Mobile Hub (SoMa)",
+        "address": "100 8th St, San Francisco, CA 94103",
+        "coords": [37.7788, -122.4140],
+        "source": "DATASF",
+        "menu_safety_payload": {
+          "menu_items": ["Corn Tacos with Beef", "Refined Tortilla Chips", "Refried Beans", "Sweet Churros"],
+          "glycemic_index_category": "HIGH",
+          "metabolic_risk_score": 8.1,
+          "risk_factors": "Refined corn flour bases combined with high sucrose desserts create immediate glycemic load.",
+          "recommended_alternatives": "Consume the beef filling directly; skip the flour tortillas and sweet desserts."
+        }
+      },
+      {
+        "id": "sf-mission-kitchen",
+        "name": "Mission Kitchen (Mission)",
+        "address": "2929 19th St, San Francisco, CA 94110",
+        "coords": [37.7601, -122.4112],
+        "source": "DIR",
+        "menu_safety_payload": {
+          "menu_items": ["Tofu Stir Fry", "Steamed Cabbage", "Brown Rice", "Unsweetened Green Tea"],
+          "glycemic_index_category": "LOW",
+          "metabolic_risk_score": 2.1,
+          "risk_factors": "Minimal simple carbohydrates. Excellent balance of high-fiber cruciferous vegetables and soy proteins.",
+          "recommended_alternatives": "None. Highly supportive of active glycemic stabilization."
+        }
+      },
+      {
+        "id": "sf-union-square",
+        "name": "Union Square Outreach (Union Sq)",
+        "address": "251 Post St, San Francisco, CA 94108",
+        "coords": [37.7888, -122.4078],
+        "source": "DATASF",
+        "menu_safety_payload": {
+          "menu_items": ["Turkey Sandwiches", "White Flour Wraps", "Potato Chips", "Oranges"],
+          "glycemic_index_category": "MEDIUM",
+          "metabolic_risk_score": 6.1,
+          "risk_factors": "White wraps and potato chips are highly refined starches. Sandwiches contain lean protein offset.",
+          "recommended_alternatives": "Discard the top slice of sandwich bread to create an open-face meal; avoid the chips."
+        }
+      }
+    ];
+
     let glycemicHistory = [
       { name: "Next Door Shelter", time: "11:15 AM", category: "LOW" },
       { name: "Golden Gate Pantry", time: "08:15 AM", category: "LOW" },
@@ -413,42 +543,41 @@
       });
     }
 
-    // Load High-Fidelity Local Directory Data
-    fetch('./shelter_glycemic_directory.json')
-      .then(r => r.json())
-      .then(data => {
-        data.forEach(item => {
-          const dist = getDistance(userLocation[0], userLocation[1], item.coords[0], item.coords[1]);
-          
-          let colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
-          if (item.source === 'DATASF') colorClass = 'bg-[#0069ff]';
+    // Load High-Fidelity Local Directory Data from direct constant
+    function initDatabase() {
+      rawShelterDirectory.forEach(item => {
+        const dist = getDistance(userLocation[0], userLocation[1], item.coords[0], item.coords[1]);
+        
+        let colorClass = item.menu_safety_payload.glycemic_index_category === 'HIGH' ? 'bg-rose-500' : (item.menu_safety_payload.glycemic_index_category === 'MEDIUM' ? 'bg-amber-500' : 'bg-emerald-500');
+        if (item.source === 'DATASF') colorClass = 'bg-[#0069ff]';
 
-          const customIcon = L.divIcon({
-            className: 'custom-div-icon',
-            html: `<div class="w-3.5 h-3.5 rounded-full border border-[#090d16] ${colorClass}"></div>`,
-            iconSize: [14, 14],
-            iconAnchor: [7, 7]
-          });
-
-          const marker = L.marker(item.coords, { icon: customIcon }).addTo(map);
-          marker.on('click', () => toggleExpand(item.id));
-
-          facilities.push({
-            id: item.id,
-            name: item.name,
-            address: item.address,
-            coords: item.coords,
-            distance: dist,
-            safetyPayload: item.menu_safety_payload,
-            source: item.source,
-            goodness: 0,
-            markerInstance: marker
-          });
+        const customIcon = L.divIcon({
+          className: 'custom-div-icon',
+          html: `<div class="w-3.5 h-3.5 rounded-full border border-[#090d16] ${colorClass}"></div>`,
+          iconSize: [14, 14],
+          iconAnchor: [7, 7]
         });
 
-        rankAndRender();
-      })
-      .catch(err => console.error('Error loading static directory:', err));
+        const marker = L.marker(item.coords, { icon: customIcon }).addTo(map);
+        marker.on('click', () => toggleExpand(item.id));
+
+        facilities.push({
+          id: item.id,
+          name: item.name,
+          address: item.address,
+          coords: item.coords,
+          distance: dist,
+          safetyPayload: item.menu_safety_payload,
+          source: item.source,
+          goodness: 0,
+          markerInstance: marker
+        });
+      });
+
+      rankAndRender();
+    }
+
+    initDatabase();
   </script>
 </body>
 </html>
